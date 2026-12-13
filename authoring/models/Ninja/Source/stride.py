@@ -1,5 +1,12 @@
 """Locomotion in the uncombined animal hierarchy, advancing toward -Y."""
 from kit import *
+from master_elbow import split
+
+def elbow(bend,side,angle):
+    """The paired hinge normals stay parallel as the center link swings."""
+    upper,lower=split(angle)
+    bend('Ape / master '+side,upper,axis='Y')
+    bend('Ape / forearm '+side,lower,axis='Y')
 
 def cycle(samples,t):
     """Periodic cubic interpolation of the gait poses."""
@@ -36,7 +43,7 @@ def apply(n,u,rig,f,d,a):
             bend('Ape / shin '+side,0,'Y',.15*tuck)
             # Contralateral swing, elbow already flexing as the shoulder returns.
             bend('Ape / shoulder '+side,33*cos(tau*(p+.06))-13,'Y')
-            bend('Ape / forearm '+side,-54+14*cos(tau*(p+.1)),'Y')
+            elbow(bend,side,-54+14*cos(tau*(p+.1)))
             # Roll toward the chest as each fist reaches the top of its arc.
             sign=1 if side=='R' else -1
             bend('Ape / swivel '+side,sign*(23-19*cos(tau*(p+.035))),'Z')
@@ -100,7 +107,8 @@ def windup(n,u,rig,f):
             bend('Ape / knee '+side,20*coil+48*knees)
             bend('Ape / shin '+side,0,.039*coil+.018*knees)
             bend('Ape / shoulder '+side,21*coil-144*reach)
-            bend('Ape / forearm '+side,-48*coil-43*reach)
+            # Draw the fists back by the shoulders before driving upward.
+            elbow(bend,side,-124*coil-43*reach)
             # Return to the keyed axial seat before the hands start to slide.
             roll=22*coil+56*ramp(162,174)*(1-ramp(178,189))
             bend('Ape / swivel '+side,roll if side=='R' else -roll,axis='Z')

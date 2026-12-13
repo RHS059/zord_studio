@@ -1,6 +1,7 @@
 /** Film choreography uses the original GLB channels as independent motion
  * sources. Joint angles, pivots and distances remain in model space. */
 import {wallRun} from './wall-run.js'
+import {setElbowBend} from './ape-elbow.js'
 import {Euler,Quaternion,Vector3} from 'three'
 const D=Math.PI/180, tau=2*Math.PI
 const mix=(a,b,t)=>a+(b-a)*t
@@ -92,7 +93,8 @@ export function choreography(model,timeline,clips){
    for(const side of ['R','L']){
     const up=.5+.5*(side==='R'?-1:1)*Math.cos(phase)
     spin('Ape__shoulder_'+side,0,0,32*up)
-    spin('Ape__forearm_'+side,0,0,7+19*up)
+    const master=bones['Ape__master_'+side],fore=bones['Ape__forearm_'+side]
+    setElbowBend(master,fore,master.rotation.z+fore.rotation.z+D*(7+48*up))
    }
   }
  }

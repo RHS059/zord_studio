@@ -43,7 +43,7 @@ def shoulder(a, u, v, w, s):
 
 
 def mechanism(a,u,v,w,side,s,modern):
-    """A nesting three-stage ram supports a real pin and a separate rotary race."""
+    """A three-stage ram carries the two-axis elbow and wrist turntable."""
     # These two surfaces belong to the bell casting and receive its final
     # fit in ape_modern.shape_armor. Keep the slide concentric with that fit.
     profile(a,'Upper piston • outer shell','black',u,v,w,[
@@ -63,16 +63,12 @@ def mechanism(a,u,v,w,side,s,modern):
     barrel=slider('bicep',.121)
     ram=slider('piston',.242)
     fork=slider('fork',.363)
-    bend=slider('forearm',.363)
-    roll=joint(bend,'Ape / swivel '+side,xyz(u,v,w-axis-.15),
-               rot=(0,0,s*18),interval=(.005,.16))
-
     def layer(parent,name,m,section,offset=0,steps=24):
         return profile(parent,name,m,u,v,w-offset,[(k*r,d) for r,d in section],
                 'Z',steps,-1)
     # Each tube has its own inside wall. Their shoulders remain captured
     # at full travel, then telescope up under the opaque bell for storage.
-    for mount,radius,top,bottom in [(barrel,.168,-.095,.074),
+    for mount,radius,top,bottom in [(barrel,.168,-.078 if modern else -.095,.074),
                                     (ram,.148,-.090,.019)]:
         layer(mount,'Upper arm • cylinder','black',[
             (radius-.012,top),(radius,top),(radius,bottom-.007),
@@ -80,71 +76,31 @@ def mechanism(a,u,v,w,side,s,modern):
         layer(mount,'Upper arm • lip','dark',[
             (radius-.002,bottom-.017),(radius+.002,bottom-.017),
             (radius+.002,bottom-.010),(radius-.002,bottom-.010)])
-    # Recess the front of the fork for the return of the rotary collar
-    # as the elbow passes a right angle. The heel remains full height.
-    carriage=layer(fork,'Upper arm • carriage','black',[
-        (.006,-.109),(.125,-.109),(.132,-.098),(.132,.002),
-        (.126,.010),(.006,.010)])
-    bridge=drum(fork,'Clevis • bridge','dark',(u,v,w-.0005),.118*k,.017,'Z',20,.003)
-    for part in (carriage,bridge):
-        origin=Vector(fork['pivot'])+part.location
-        for vert in part.data.vertices:
-            x,y,z=vert.co+origin
-            front=min(0,x+1.98-v)
-            vert.co.x-=front*.46
-            vert.co.z+=front*.36
-
-    # The transverse axle is part of the elbow. Two stationary annular
-    # cheeks straddle its rotating knuckle, with a seated cap on each end.
+    from master_elbow import cartridge, HALF_SPAN
+    from ape_sockets import shells, bracer
     z=w-axis
-    drum(bend,'Hinge • knuckle','black',(u,v,z),.085*k,.163*k,'X',24,.007)
-    drum(bend,'Hinge • transverse shaft','steel',(u,v,z),.041*k,.294*k,'X',20,.002)
-    for flank in (-1,1):
-        center=u+flank*k*.106
-        profile(fork,'Clevis • eye','black',center,v,z,[
-            (k*r,k*x) for r,x in ((.045,-.017),(.090,-.017),(.095,-.012),
-             (.095,.012),(.090,.017),(.045,.017))],'X',24,flank)
-        contour=[(v+k*x,w-d) for x,d in [(-.036,-.009),(.039,-.009),
-            (.055,.064),(.045,.079),(-.044,.079),(-.052,.059)]]
-        stamp(fork,'Clevis • shoulder','black',contour,center-.015*k,center+.015*k,'X',.005)
-        for label,m,r,off,depth in [('washer','brass',.081,.128,.007),
-                                    ('face','gold',.069,.136,.010),
-                                    ('bearing','dark',.048,.142,.007),
-                                    ('pin','steel',.031,.148,.008)]:
-            drum(bend,'Hinge • '+label,m,(u+flank*k*off,v,z),r*k,
-                 depth*k,'X',20 if label!='pin' else 8,.0015)
-        q(bend,'Hinge • key','black',(u+flank*k*.152,v,z),(.003,.038*k,.008*k),.001)
-    drum(bend,'Swivel • drive','dark',(u,v,z-.107),.080*k,.126,'Z',22,.005)
-    layer(bend,'Swivel • stationary race','black',[
-        (.078,.076),(.082,.076),(.084,.087),(.085,.103),(.094,.131),(.078,.131)],axis)
-    layer(bend,'Swivel • bearing','steel',[
-        (.078,.131),(.094,.131),(.094,.143),(.078,.143)],axis)
+    _,bend=cartridge(fork,u,v,z,k,'Ape / master '+side,'Ape / forearm '+side)
+    shells(fork,bend,u,v,k,z+HALF_SPAN,z-HALF_SPAN)
+    roll=joint(bend,'Ape / swivel '+side,xyz(u,v,z-.15),
+               rot=(0,0,s*18),interval=(.005,.16))
+    # Sleeve keys fit the opposed grooves in each white mounting block.
+    for part,sign in ((fork,1),(bend,-1)):
+        for wall in (-1,1):
+            shape=[(u+wall*x*k,v+y*k) for x,y in [
+                (.052,-.010),(.067,-.020),(.109,-.020),
+                (.109,.020),(.067,.020),(.052,.010)]]
+            stamp(part,'Socket • key','black',shape,
+                  *sorted((z+sign*.149,z+sign*.166)),'Z')
+    # The upper pin locks to the ram. The lower spindle turns in its
+    # insert, with a steel thrust washer between socket and bracer.
+    drum(fork,'Socket • arbor','black',(u,v,z+.184),.036*k,.061,'Z',12)
+    drum(fork,'Socket • retainer','black',(u,v,z+.214),.109*k,.012,'Z',16)
+    drum(roll,'Swivel • spindle','dark',(u,v,z-.170),.036*k,.045,'Z',16)
+    layer(bend,'Swivel • thrust race','steel',[
+        (.101,.169),(.125,.169),(.129,.171),(.129,.173),(.101,.173)],axis)
     layer(roll,'Swivel • flange','black',[
-        (.083,.145),(.105,.145),(.123,.158),(.135,.181),(.009,.181),
-        (.009,.172),(.083,.172)],axis)
-    layer(roll,'Swivel • gold retaining ring','gold',[
-        (.119,.157),(.129,.157),(.136,.165),(.140,.181),(.130,.181)],axis)
-
-    # The wrist and all fingers enter the bracer as one rigid casting.
-    # Solid colour breaks above and below the shell expose the roll.
-    layer(roll,'Bracer • collar','gold',[
-        (.003,.179),(.146,.179),(.204,.194),(.228,.201),
-        (.240,.211),(.239,.239),(.217,.239),(.217,.191),
-        (.003,.191)],axis)
-    layer(roll,'Bracer • chase','brass',[
-        (.218,.239),(.238,.239),(.240,.246),(.218,.246)],axis)
-    layer(roll,'Bracer • scarlet shell','red',[
-        (.217,.244),(.232,.244),(.241,.252),(.241,.278),
-        (.230,.438),(.226,.469),(.213,.469)],axis)
-    layer(roll,'Bracer • lower seat','wine',[
-        (.213,.460),(.229,.460),(.230,.470),(.213,.470)],axis)
-    layer(roll,'Cuff','gold',[
-        (.213,.469),(.229,.469),(.235,.475),(.233,.514),
-        (.227,.521),(.213,.521)],axis)
-    # Two fitted rails key the red sleeve to its rotary flange.
-    for sidewall in (-1,1):
-        q(roll,'Bracer • joint','wine',(u+sidewall*.233*k,v,z-.354),
-          (.010*k,.022*k,.170),.003)
+        (.104,.174),(.132,.174),(.143,.177),(.145,.181),(.104,.181)],axis)
+    bracer(roll,u,v,z,k)
     hand=joint(roll,'Ape / hand '+side,xyz(u,v,z-.310),
                shift=(0,0,.297),interval=(.01,.22))
     # The coloured backplate rides with the hand through the whole bore.

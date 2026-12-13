@@ -58,13 +58,13 @@ All long cuts run 1,345 frames at 24 fps. The 768-frame White Tiger film uses th
 
 ## Model and shot continuity
 
-Open `#ape`, choose **Right** or **Left**, then drag **Elbow**, **Twist** or **Knee**. Twist turns the forearm and fist around the long axis of the bracer. Switch finishes to compare the same pose. **Back swords** shows the optional pair on the hatch. **Reset all** restores the standing pose and removes the accessories.
+Open `#ape`, choose **Right** or **Left**, then drag **Elbow**, **Twist** or **Knee**. The Master elbow has two offset pivots. **Elbow** displays their combined angle, up to 140°. **Twist** turns the forearm and fist independently. Switch finishes to compare the same pose. **Back swords** shows the optional pair on the hatch. **Reset all** restores the standing pose and removes the accessories.
 
 **Animate** and the timeline return control to the assembly clip. At 24 fps, the suit stands at frame 120 after the run. The hatch opens before the shoulder slides retract and closes by frame 248. The display accessories stay off throughout the fold. Open `#ape-arm` to inspect the seated assembly with its own pose controls.
 
 To see how the two fit together, scrub the Ninja assembly between **Launch** and **Head**. The back hatch opens as the helmet and shoulders fold in. The glove travels from Bear and seats before the shoulder locks.
 
-After changing the suit, run `node src/test-ape-suit.mjs`. It compares the assembly and pose meshes in all three finishes, samples 421 positions per finish and checks hatch travel, rigid transforms, shoulder clearance and repeatable seeking. Run `node src/test-ape-pose.mjs` to check the two manual controls for each joint, the accessory switch and the return to the original clip. The bearing and mounting surfaces overlap at some joints. These samples verify the animation and selected clearances only.
+After changing the suit, run `node src/test-ape-suit.mjs`. It compares the assembly and pose meshes in all three finishes, samples 421 positions per finish and checks hatch travel, rigid transforms, shoulder clearance and repeatable seeking. Run `node src/test-ape-pose.mjs` to sweep each Master elbow in one-degree steps. The test checks the equal split between the pins, the fixed length of the center link, independent forearm roll, accessory visibility and the return to the original clip. The bearing and mounting surfaces overlap at some joints. These samples verify the animation and selected clearances only.
 
 The Modern Ninja assembly and poser use the same four 4096 × 4096 texture sources. Each render buffer stays in a single volume. Shared maps, geometry and animation views are stored once. Opening a Studio route defers the Ninja scene until someone returns to it.
 

@@ -20,6 +20,15 @@ Open the file in Blender and select **Master elbow**. In Object Properties, adju
 
 To reuse the part in a model, call `master_elbow.cartridge(fork, u, v, z, k, master_name, forearm_name)` from a Ninja generator. The upper insert attaches to `fork`. Parent the lower shell to the returned forearm pivot. The `k` parameter fits the inserts to the sleeve diameter while keeping the two pin centers fixed.
 
+For a side-by-side Blender scene of the bare joint and the assembled Red Ape arm, run
+
+```sh
+cd authoring/models/Ninja/Source
+blender -b --python-exit-code 1 -P build_master_elbow.py -- /tmp/Red-Ape-Elbow.blend
+```
+
+The two assemblies share their joint meshes. On the **MASTER** control, adjust **Bend** and **Swivel** independently. Scrub to frame 36 for a right angle, frame 60 for full flexion, or frames 124 and 148 for opposite forearm rolls.
+
 ## Geometry
 
 Copy models to a private working directory. Run Blender 4.3 or a compatible version from each component directory. The Python build modules use NumPy, SciPy, Pillow and manifold3d. For the Blender interpreter, supporting packages can also be installed in models/python. The source files preserve the construction, rig logic and motion channels. Generated model files are excluded.

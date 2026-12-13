@@ -1,5 +1,6 @@
 import {Vector3,Quaternion,MathUtils} from 'three'
 import {wallSet} from './wall-set.js'
+import {setElbowBend} from './ape-elbow.js'
 
 const {sin,cos,acos,atan2,hypot,PI}=Math
 const {clamp,lerp:mix}=MathUtils
@@ -23,6 +24,13 @@ function limit(root,side,floor=false){
   const m=o.matrixWorld.elements,p=o.geometry.attributes.position
   const k=floor?1:0
   const a=side*m[k],b=side*m[k+4],c=side*m[k+8],d=side*m[k+12]
+  // Reject parts wholly behind an already measured contact. Use the
+  // transformed box only as an upper bound, never as a grip position.
+  const bounds=o.geometry.boundingBox
+  if(bounds){
+   const {min,max}=bounds
+   if(a*(a<0?min.x:max.x)+b*(b<0?min.y:max.y)+c*(c<0?min.z:max.z)+d<=contact)return
+  }
   for(let i=0;i<p.count;i++){
    const h=a*p.getX(i)+b*p.getY(i)+c*p.getZ(i)+d
    if(h>contact)contact=h
@@ -59,11 +67,14 @@ function profile(node,slide){
 
 // Solve both the face-normal distance and the tangential position. The
 // latter holds the grasp in the same window bay while the body rises.
-function plant(edge,span,x,y,pad,pole){
+function plant(edge,span,x,y,pad,pole,bridge=0,offset=0){
  const toe=Math.max(...edge.map(p=>p[1])),len=hypot(pad,toe)
- const axis=atan2(x,y),d=clamp(hypot(x,y),.001,span+len-.0001)
- const bend=acos(clamp((d*d-span*span-len*len)/(2*span*len),-1,1))*pole
- let a=axis-atan2(len*sin(bend),span+len*cos(bend))
+ // Seed the two angles at the center of the link, then solve at the
+ // two actual pins. Wolf has just one pin and therefore no link.
+ const upper=span+bridge*.5,lower=len+bridge*.5
+ const axis=atan2(x,y),d=clamp(hypot(x,y),.001,upper+lower-.0001)
+ const bend=acos(clamp((d*d-upper*upper-lower*lower)/(2*upper*lower),-1,1))*pole
+ let a=axis-atan2(lower*sin(bend),upper+lower*cos(bend))
  let b=a+bend-atan2(pad,toe)
  for(let i=0;i<6;i++){
   const s=sin(b),c=cos(b)
@@ -72,9 +83,13 @@ function plant(edge,span,x,y,pad,pole){
    const h=c*u+s*v
    if(h>projected){projected=h;dx=c*v-s*u}
   }
-  const ex=x-(span*sin(a)+projected)
-  const ey=y-(span*cos(a)+toe*c-pad*s)
-  const ax=span*cos(a),ay=-span*sin(a),dy=-toe*s-pad*c
+  // The Master Elbow rotates halfway from shoulder to cuff. Its
+  // translation contributes half its derivative to each Jacobian column.
+  const m=(a-offset+b)*.5,mx=bridge*sin(m),my=bridge*cos(m)
+  const ux=span*sin(a),uy=span*cos(a)
+  const ex=x-(ux+mx+projected),ey=y-(uy+my+toe*c-pad*s)
+  const ax=uy+my*.5,ay=-ux-mx*.5,dy=-toe*s-pad*c-mx*.5
+  dx+=my*.5
   const det=ax*dy-ay*dx
   if(Math.abs(det)<.0001)break
   a+=clamp((ex*dy-ey*dx)/det,-.06,.06)
@@ -101,12 +116,15 @@ export function wallRun(bones,read,channels){
  read('Ape',140)
  const limbs=['R','L'].map(side=>{
   const shoulder=bones['Ape__shoulder_'+side],fore=bones['Ape__forearm_'+side]
+  const master=bones['Ape__master_'+side],swivel=bones['Ape__swivel_'+side]
   const hip=bones['Ape__hip_'+side],knee=bones['Ape__knee_'+side]
-  const span=hypot(fore.position.x,fore.position.y),offset=atan2(-fore.position.x,fore.position.y)
+  const upper=shoulder.worldToLocal(master.getWorldPosition(new Vector3()))
+  const span=hypot(upper.x,upper.y),offset=atan2(-upper.x,upper.y)
+  const bridge=fore.position.y,pad=.125-swivel.position.x
   // Each suit has a different shoulder slide. Measure the deployed pivot
   // in the upright Ape frame so a planted palm cannot push the feet off.
   const pivot=Ape.worldToLocal(shoulder.getWorldPosition(new Vector3())).applyQuaternion(apeFacing)
-  return {shoulder,fore,hip,knee,span,offset,pivot,hand:profile(fore,0),foot:profile(knee,0)}
+  return {shoulder,master,fore,hip,knee,span,offset,bridge,pad,pivot,hand:profile(fore,0),foot:profile(knee,0)}
  })
  const climbY=t=>3.43+.112*t+.046*sin(PI*t/5)-.185*pulse(19,23,26,t)+.074*ease(24,26,t)
  function climb(t){
@@ -117,7 +135,7 @@ export function wallRun(bones,read,channels){
   Ape.quaternion.setFromAxisAngle(Z,tilt).multiply(apeFacing)
   // The head looks up the wall before the hips drive off the planted toe.
   bones.Ape__head.quaternion.copy(turn(Z,32+7*pulse(19,23,26,t))).multiply(turn(Y,-41-5*sin(t*PI/10)))
-  for(const [i,{shoulder,fore,hip,knee,span,offset,pivot,hand,foot}] of limbs.entries()){
+  for(const [i,{shoulder,master,fore,hip,knee,span,offset,bridge,pad,pivot,hand,foot}] of limbs.entries()){
    const local=t-i*10
    const cycle=Math.floor(local/20),phase=local-20*cycle
    const start=i*10+cycle*20
@@ -127,9 +145,9 @@ export function wallRun(bones,read,channels){
    const drop=end?mix(release,-.54,ease(10,20,phase)):climbY(t)-climbY(start)-.54
    const x=depth+pivot.x*cos(tilt)-pivot.y*sin(tilt)
    const y=pivot.x*sin(tilt)+pivot.y*cos(tilt)
-   const [a,b]=plant(hand,span,x-.115*free,drop+y-1.028,.125,1)
+   const [a,b]=plant(hand,span,x-.115*free,drop+y-1.028,pad,1,bridge,offset)
    shoulder.quaternion.setFromAxisAngle(Z,a-offset+tilt)
-   fore.quaternion.setFromAxisAngle(Z,b-a+offset)
+   setElbowBend(master,fore,b-a+offset)
    // The opposite boot takes the load as the new hand closes.
    const step=(phase+10)%20
    const lift=Math.sin(PI*clamp((step-4)/16,0,1))**2*(1-ease(22,26,t))
@@ -164,10 +182,10 @@ export function wallRun(bones,read,channels){
   read('Ape',17.15+q*1.668)
   Ape.quaternion.premultiply(turn(Y,-90))
   Ape.position.set(-3.31-.374*q,0,wallSet.z)
-  for(const [i,{shoulder,fore}] of limbs.entries()){
+  for(const [i,{shoulder,master,fore}] of limbs.entries()){
    const pump=.5+.5*cos((q-1.5)*PI/6.5+i*PI)
    shoulder.rotateZ(rad*(11+26*pump))
-   fore.rotateZ(rad*(9+14*pump))
+   setElbowBend(master,fore,master.rotation.z+fore.rotation.z+rad*(9+14*pump))
   }
   Ape.position.y=limit(Ape,-1,true)
  }

@@ -10,6 +10,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {stageViews} from './scene.mjs'
 import {compileTimeline} from './timeline.mjs'
 import {choreography} from './choreography.js'
+import {maxElbowBend} from './ape-elbow.js'
 
 const timeline=JSON.parse(readFileSync('src/timeline.json'))
 const reel=compileTimeline(timeline)
@@ -21,7 +22,7 @@ async function load(key){
  const {scene:data,plugin}=stageViews(catalog,key,chunks)
  delete data.images
  delete data.textures
- data.materials=data.materials.map(()=>({}))
+ data.materials=data.materials.map(({name})=>({name}))
  const {scene,animations}=await new GLTFLoader().register(plugin).parseAsync(data,'')
  const find=name=>scene.getObjectByName(name)
  const ape=find('Ape'),glove=find('Ape_glove'),rack=find('Ape__display_props')
@@ -60,10 +61,31 @@ function envelope(node){
  return bounds.getSize(point)
 }
 function checkMechanism({key,find,sample,scene,animations,rack}){
+ // Geometry is batched by material on each rigid joint. Ignore subsequent
+ // joints so that a longer sleeve cannot mask a missing link or insert.
+ function casting(joint,next,paint){
+  const result=new Box3()
+  for(const o of [joint,...joint.children]){
+   if(o!==next&&o.isMesh&&o.material.name===paint)result.union(o.geometry.boundingBox)
+  }
+  return result
+ }
  const limbs=[...'LR'].map(side=>{
   const joint=n=>find('Ape__'+n+'_'+side)
+  const fork=joint('fork'),master=joint('master')
   const arm=joint('forearm'),swivel=joint('swivel'),hand=joint('hand'),knee=joint('knee'),shin=joint('shin')
-  assert.equal(arm.parent,joint('shoulder'))
+  assert.equal(fork.parent,joint('shoulder'))
+  assert.equal(master.parent,fork)
+  assert.equal(arm.parent,master)
+  const bridge=casting(master,arm,'black')
+  assert.ok(arm.position.y>.1&&bridge.min.y<.02&&bridge.max.y>arm.position.y-.02,
+   key+' missing Master Elbow bridge '+side)
+  for(const [mount,next] of [[fork,master],[arm,swivel]]){
+   const insert=casting(mount,next,'white'),wrap=casting(mount,next,'black')
+   assert.ok(!insert.isEmpty()&&['x','z'].every(axis=>
+    insert.min[axis]>wrap.min[axis]&&insert.max[axis]<wrap.max[axis]),
+    key+' uncovered elbow insert on '+mount.name)
+  }
   assert.equal(swivel.parent,arm)
   assert.equal(hand.parent,swivel)
   assert.equal(knee.parent,joint('hip'))
@@ -73,30 +95,39 @@ function checkMechanism({key,find,sample,scene,animations,rack}){
   const size=envelope(hand)
   assert.ok(size.x>(key==='asset' ? .30 : .24)&&size.z>(key==='asset' ? .33 : .27),
    key+' fist '+side+' too narrow '+size.toArray())
-  return {arm,swivel,hand,knee,shin,fork:joint('fork'),peaks:[0,0,0]}
+  return {arm,master,swivel,knee,upper:master.position.clone(),lower:arm.position.clone(),peaks:[0,0,0]}
  })
  function inspect(f){
   assert.equal(rack.visible,false,key+' props in motion at '+f)
-  for(const {arm,swivel,knee,fork,peaks} of limbs){
-   const angle=[arm.rotation.z,Math.abs(swivel.rotation.y),-knee.rotation.z]
+  for(const {arm,master,swivel,knee,upper,lower,peaks} of limbs){
+   const bend=master.rotation.z+arm.rotation.z
+   assert.ok(master.position.distanceTo(upper)<.0001&&arm.position.distanceTo(lower)<.0001,
+    key+' loose socket at '+f)
+   assert.ok(Math.abs(position(master).distanceTo(position(arm))-lower.length())<.0001,
+    key+' pin spacing changed at '+f)
+   assert.ok(Math.abs(master.rotation.z-arm.rotation.z)<.0001,key+' uneven hinge at '+f)
+   const angle=[bend,Math.abs(swivel.rotation.y),-knee.rotation.z]
    for(let i=0;i<3;i++){
     const degrees=angle[i]*180/Math.PI
-    assert.ok(degrees>=-.02&&degrees<=[105,90,90][i]+.02,key+' out of range at '+f+': '+degrees)
+    assert.ok(degrees>=-.02&&degrees<=[maxElbowBend*180/Math.PI,90,90][i]+.02,key+' out of range at '+f+': '+degrees)
     peaks[i]=Math.max(peaks[i],degrees)
    }
-   assert.ok(arm.position.distanceTo(fork.position)<.0001,key+' elbow detached at '+f)
   }
  }
  for(let f=0;f<=330;f+=.5){sample(f);inspect(f)}
- for(const {arm,swivel,knee,peaks} of limbs){
-  assert.ok(peaks[0]>60&&peaks[1]>50&&peaks[2]>60,key+' absent gait channel '+peaks)
-  for(const j of [arm,swivel,knee])assert.ok(j.quaternion.angleTo(identity)<.002,key+' unlocked '+j.name)
+ for(const {arm,master,swivel,knee,peaks} of limbs){
+  assert.ok(peaks[0]>120&&peaks[1]>50&&peaks[2]>60,key+' missing windup '+peaks)
+  for(const j of [master,arm,swivel,knee])assert.ok(j.quaternion.angleTo(identity)<.002,key+' unlocked '+j.name)
  }
  const run=choreography(scene,timeline,animations)
- for(let f=1076;f<=1145;f+=.25){
-  const shot=reel.at(f/24)
-  run(shot,shot.clock);scene.updateMatrixWorld(true)
-  inspect(f)
+ for(const [first,last,minimum] of [[0,48,115],[1076,1145,90]]){
+  for(const limb of limbs)limb.peaks[0]=0
+  for(let f=first;f<=last;f+=.25){
+   const shot=reel.at(f/24)
+   run(shot,shot.clock);scene.updateMatrixWorld(true)
+   inspect(f)
+  }
+  for(const {peaks} of limbs)assert.ok(peaks[0]>minimum,key+' missing film elbow motion at '+first)
  }
 }
 
@@ -130,7 +161,7 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  assert.equal(actor.hash,poser.hash,key+' movie and poser use different suit geometry')
  assert.ok(poser.find('Ape_elbow').userData.motion.some(m=>m.key==='elbowR'&&m.r[0]===-1))
  const hatch=find('Ape__dorsal_hatch'),head=find('Ape__head')
- const sliders=['hand','forearm','shoulder','shin','bicep','piston','fork','socket_shutter','shoulder_carriage'].flatMap(j=>['L','R'].map(s=>find('Ape__'+j+'_'+s)))
+ const sliders=['hand','shoulder','shin','bicep','piston','fork','socket_shutter','shoulder_carriage'].flatMap(j=>['L','R'].map(s=>find('Ape__'+j+'_'+s)))
  const dimensions=()=>suit.reduce((b,o)=>b.expandByObject(o,true),new Box3()).getSize(new Vector3())
  sample(120)
  const standing=dimensions(),starts=sliders.map(o=>o.position.clone())
@@ -176,7 +207,7 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  sliders.forEach((o,i)=>{
   const travel=starts[i].distanceTo(o.position)
   const shoulder=key==='asset'?Math.hypot(.261,.625):Math.hypot(.340,.548)
-  const expected=[.297,.363,shoulder,key==='asset' ? .675 : .502,.121,.242,.363,.210,shoulder][i>>1]
+  const expected=[.297,shoulder,key==='asset' ? .675 : .502,.121,.242,.363,.210,shoulder][i>>1]
   assert.ok(Math.abs(travel-expected)<.005,key+' '+o.name+' stroke '+travel)
   assert.ok(o.position.distanceTo(poser.find(o.name).position)<.002,key+' unseated '+o.name)
  })
