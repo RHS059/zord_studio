@@ -6,7 +6,8 @@ import {setTimeout as delay} from 'node:timers/promises'
 const code=readFileSync('src/families.js','utf8')
 const tabs=[...readFileSync('src/template.html','utf8').matchAll(/<button data-zord="([a-z-]+)"/g)].map(x=>x[1])
 assert.deepEqual(tabs,['ninja','falcon','mastodon','thunder','tiger','dragonzord','hands','special'])
-function create(hash='',slow=''){
+function create(hash='',slow='',ready=true){
+ const deferred=[],calls=[]
  const events={},requests=[],location={hash:'#'+hash},classes=new Set(),frames=[]
  const history={replaceState(_,title,h){location.hash=h}}
  const buttons=tabs.map(zord=>({dataset:{zord},addEventListener(e,f){this[e]=f},setAttribute(k,v){this[k]=v}}))
@@ -21,21 +22,21 @@ function create(hash='',slow=''){
   createElement:()=>({hidden:false,contentWindow:{messages:[],postMessage(m){this.messages.push(m)}}}),
   getElementById:n=>ids[n],querySelector:()=>({}),querySelectorAll:()=>[]
  }
- const window={addEventListener:(k,f)=>events[k]=f,filmMeta:{},openNinja(){},openFalcon(){},openMastodon(name){this.mastodonView=name}}
+ const window={addEventListener:(k,f)=>events[k]=f,filmMeta:ready?{}:null,openNinja(){calls.push('ninja')},openFalcon(){},openMastodon(name){this.mastodonView=name}}
  const delayed=Promise.withResolvers()
  const fetch=async key=>{
   requests.push(key)
   if(key===slow)await delayed.promise
   return new Response(gzipSync('<html>'+key+'</html>'))
  }
- runInNewContext(code,{document,window,location,history,fetch,Blob,Response,Uint8Array,DecompressionStream,TextDecoder,atob,console,MutationObserver:class{observe(){}}})
- return {mastodon:()=>window.mastodonView,start:()=>{ids.startFilm.onclick();return ids.go.dataset},resume:detail=>events.returnToStudio({detail}),frames,requests,location,classes,delayed,status:ids.familyStatus,active:()=>buttons.filter(b=>b['aria-pressed']==='true').map(b=>b.dataset.zord),
+ runInNewContext(code,{requestAnimationFrame:fn=>deferred.push(fn),document,window,location,history,fetch,Blob,Response,Uint8Array,DecompressionStream,TextDecoder,atob,console,MutationObserver:class{observe(){}}})
+ return {calls,finishBoot(){window.filmMeta={};deferred.splice(0).forEach(f=>f())},mastodon:()=>window.mastodonView,start:()=>{ids.startFilm.onclick();return ids.go.dataset},resume:detail=>events.returnToStudio({detail}),frames,requests,location,classes,delayed,status:ids.familyStatus,active:()=>buttons.filter(b=>b['aria-pressed']==='true').map(b=>b.dataset.zord),
   click:n=>buttons.find(b=>b.dataset.zord===n).click(),jump(n){location.hash='#'+n;events.hashchange()},
   ack(frame,activeZord,route=activeZord){events.message({source:frame.contentWindow,data:{activeZord,route}})},
   async wait(i){const until=Date.now()+5000;while(Date.now()<until&&frames.length<=i)await delay(2);assert(frames[i],'stage did not mount for '+location.hash);return frames[i]}
  }
 }
-for(const n of ['ninja','falcon','film','assembly','watch','classic','neck','socket','classic-neck','classic-socket'])assert.deepEqual(create(n).requests,[])
+for(const n of ['ninja','ape','ape-arm','falcon','film','assembly','watch','classic','neck','socket','classic-neck','classic-socket'])assert.deepEqual(create(n).requests,[])
 for(const n of ['firebird','lion','unicorn','griffin','warrior','thunder-helmet','dragon','dragon-eyes','warrior-profile','warrior-face','warrior-neck','warrior-hinge','warrior-stance','warrior-strike','thunder','mega-tiger','tiger-profile','tiger']){
  const c=create(n),f=await c.wait(0),key=n.includes('tiger')?'tiger':'thunder'
  assert.deepEqual(c.requests,['studio']);assert.equal(f.name,n);assert.deepEqual(c.active(),[key]);c.ack(f,key,n);assert(c.status.hidden)
@@ -67,6 +68,15 @@ assert.equal(tiger.name,'tiger-profile')
 assert.deepEqual(jaw.active(),['tiger'])
 jaw.ack(tiger,'tiger','tiger-profile')
 assert(jaw.status.hidden)
+for(const route of ['ape','ape-arm'])for(const ready of [false,true]){
+ const view=create('special','',ready)
+ const special=await view.wait(0)
+ view.jump(route)
+ view.finishBoot()
+ assert.deepEqual(view.calls,[],route+' was reset to assembly')
+ assert(special.hidden)
+ assert.deepEqual(view.active(),['ninja'])
+}
 jaw.jump('warrior-neck')
 assert.deepEqual(jaw.active(),['thunder'])
 assert.equal(tiger.contentWindow.messages.at(-1).zord,'warrior-neck')

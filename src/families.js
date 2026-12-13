@@ -149,6 +149,9 @@
     else if(name==='falcon')window.openFalcon()
     else window.openNinja()
    }
+   // The native viewer reads these links both at boot and on hash changes.
+   // A delayed openNinja() after a cold Studio start would reset its focus.
+   if(fromHash&&(location.hash==='#ape'||location.hash==='#ape-arm'))return
    if(family(name)==='mastodon'||!fromHash||!window.filmMeta)enter()
   }
  }
@@ -195,7 +198,7 @@
   if(/^watch(?:-|$)/.test(n)){
    const id=/^watch-(mastodon-cannons|mastodon|mega-tiger|thunder|tiger|falcon)/.exec(n)?.[1]
    openScreening(id||'ninja',false)
-  }else if(external(n)||family(n)==='mastodon'||n==='ninja'||n==='falcon'||n==='assembly')activate(n==='assembly'?'ninja':n,true)
+  }else if(external(n)||family(n)==='mastodon'||n==='ninja'||n==='falcon'||['ape','ape-arm','assembly'].includes(n))activate(['ape','ape-arm','assembly'].includes(n)?'ninja':n,true)
  })
  window.addEventListener('keydown',e=>{
   if(external(chosen)||bar.contains(e.target))e.stopPropagation()

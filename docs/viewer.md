@@ -1,6 +1,6 @@
 # Viewer development guide
 
-The static site lives in dist. It opens the assembled Ninja Megazord at street level. Use #wolf for the Wolf fit inspector. The #assembly, #falcon and #film fragments open the assembled robot, forward Falcon and movie. Use #classic for the original fixed covers, #neck to see the assembled neck or #socket to look inside the Crane. Use #classic-neck and #classic-socket for the toy edition. The live 3D renderer requires WebGL 2.
+The static site lives in dist. It opens the assembled Ninja Megazord at street level. Open #ape to inspect the standing suit. The #ape-arm link frames the same plates on the assembled robot with the right arm pose controls selected. Use #wolf for the Wolf fit inspector. The #assembly, #falcon and #film fragments open the assembled robot, forward Falcon and movie. Use #classic for the original fixed covers, #neck to see the assembled neck or #socket to look inside the Crane. Use #classic-neck and #classic-socket for the toy edition. The live 3D renderer requires WebGL 2.
 
 ## Viewer changes
 
@@ -23,6 +23,7 @@ node src/test-bear-face.mjs
 node src/test-backdrop.mjs
 python3 models.py
 node src/test-assembly.mjs
+node src/test-ape-suit.mjs
 node src/test-landing.mjs
 node src/test-formation.mjs
 node src/test-weight.mjs
@@ -55,6 +56,10 @@ The Films button starts the film for the current family. The selector in the fil
 All long cuts run 1,345 frames at 24 fps. The 768-frame White Tiger film uses the final 32 seconds of the same score. The Falcon edit shortens early running shots to preserve the landing and fit docking and flight. The shared Web Audio clock schedules three MP3 stems and the effects sprite in audio/. The base cue sheets live in src/cues.json and the two Mastodon cuts use src/mastodon-cues.mjs. The shared sample offsets and lengths live in src/effects.json. Thunder and White Tiger reuse the Studio geometry and motion data. All films use the same player and environment.
 
 ## Model and shot continuity
+
+Use `#ape` for the standing Red Ape and `#ape-arm` for the assembled right arm. To see how the two fit together, scrub the Ninja assembly between **Launch** and **Head**. The back hatch opens as the helmet and shoulders fold in. The glove travels from Bear and seats before the shoulder locks.
+
+After changing the suit, run `node src/test-ape-suit.mjs`. It compares the assembly and pose meshes in all three finishes, samples 421 positions per finish and checks hatch travel, rigid transforms, shoulder clearance and repeatable seeking. The bearing and mounting surfaces overlap at some joints. These samples verify the animation and selected clearances only.
 
 The Modern Ninja assembly and poser use the same four 4096 × 4096 texture sources. Each render buffer stays in a single volume. Shared maps, geometry and animation views are stored once. Opening a Studio route defers the Ninja scene until someone returns to it.
 

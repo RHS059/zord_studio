@@ -103,7 +103,10 @@ export function wallRun(bones,read,channels){
   const shoulder=bones['Ape__shoulder_'+side],fore=bones['Ape__forearm_'+side]
   const hip=bones['Ape__hip_'+side],leg=bones['Ape__shin_'+side]
   const reach=.398
-  return {shoulder,fore,hip,leg,reach,hand:profile(fore,reach),foot:profile(leg,0)}
+  // Each suit has a different shoulder slide. Measure the deployed pivot
+  // in the upright Ape frame so a planted palm cannot push the feet off.
+  const pivot=Ape.worldToLocal(shoulder.getWorldPosition(new Vector3())).applyQuaternion(apeFacing)
+  return {shoulder,fore,hip,leg,reach,pivot,hand:profile(fore,reach),foot:profile(leg,0)}
  })
  const classic=limbs[0].foot.some(p=>p[0]>.66)
  const climbY=t=>3.43+.112*t+.046*sin(PI*t/5)-.185*pulse(19,23,26,t)+.074*ease(24,26,t)
@@ -115,7 +118,7 @@ export function wallRun(bones,read,channels){
   Ape.quaternion.setFromAxisAngle(Z,tilt).multiply(apeFacing)
   // The head looks up the wall before the hips drive off the planted toe.
   bones.Ape__head.quaternion.copy(turn(Z,32+7*pulse(19,23,26,t))).multiply(turn(Y,-41-5*sin(t*PI/10)))
-  for(const [i,{shoulder,fore,hip,leg,reach,hand,foot}] of limbs.entries()){
+  for(const [i,{shoulder,fore,hip,leg,reach,pivot,hand,foot}] of limbs.entries()){
    const local=t-i*10
    const cycle=Math.floor(local/20),phase=local-20*cycle
    const start=i*10+cycle*20
@@ -123,8 +126,8 @@ export function wallRun(bones,read,channels){
    const free=end?Math.sin((phase-10)*PI/10)**2:0
    const release=climbY(start+10)-climbY(start)-.54
    const drop=end?mix(release,-.54,ease(10,20,phase)):climbY(t)-climbY(start)-.54
-   const x=depth+.051*cos(tilt)-1.058*sin(tilt)
-   const y=.051*sin(tilt)+1.058*cos(tilt)
+   const x=depth+pivot.x*cos(tilt)-pivot.y*sin(tilt)
+   const y=pivot.x*sin(tilt)+pivot.y*cos(tilt)
    const [a,b]=plant(hand,.487,x-.523*free,drop+y-1.028,.125,1)
    shoulder.quaternion.setFromAxisAngle(Z,a+tilt)
    fore.quaternion.setFromAxisAngle(Z,b-a)

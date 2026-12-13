@@ -102,7 +102,9 @@ for side,sig,n in [('R',-1,'Ape'),('L',1,'Wolf')]:
         drive(shaft,key,t=(sig*.48*slope,0,0),ab=True)
     from mechanical import ring
     ring(body,'Socket '+side,'dark',(sig*1.566,0,7.68),.173,.219,.658,'X',16)
-    cyl(shaft,'Slide '+side,'steel',(sig*1.872,0,7.68),.167,1.09,'X',16,.013)
+    # The Ape's two half sleeves close on a .15 pin, as on Bear in Combine.
+    radius=.15 if side=='R' else .167
+    cyl(shaft,'Slide '+side,'steel',(sig*1.872,0,7.68),radius,1.09,'X',16,.013)
     ring(carriage,'Shoulder ball '+side,'rubber',(sig*1.974,0,7.68),.183,.311,.249,'X',16)
     elbow=O.get(n+' elbow') or main
     drive(elbow,flex,(-1,0,0))

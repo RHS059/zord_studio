@@ -25,11 +25,15 @@ def budget():
     # Keep small-radius edge detail on the silhouette. Simplify interior hardware first.
     bpy.context.view_layer.update()
     dg=bpy.context.evaluated_depsgraph_get()
-    meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
+    # The suit's machined profiles have their own bevels. Keep the existing
+    # 80k share for the rest of the assembly, including the traveling glove,
+    # so that changing a shoulder or jaw cannot strip detail from another Zord.
+    suit=set(parts['Ape'].children_recursive)-set(bpy.data.objects['Ape glove'].children_recursive)
+    meshes=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in suit]
     count={o:len(o.evaluated_get(dg).data.loop_triangles) for o in meshes}
     total=sum(count.values())
-    print('Modern core',total,flush=True)
-    if total<96000:return
+    print('Modern core excluding Ape suit',total,flush=True)
+    if total<80000:return
     def cost(o):
         bv=o.modifiers[0]
         name=o.name.lower()
@@ -37,7 +41,7 @@ def budget():
         return (bv.width*(.22 if enclosed else 1)/bv.segments)
     cands=[o for o in meshes if o.modifiers and o.modifiers[0].type=='BEVEL']
     for o in sorted(cands,key=cost):
-        if total<96000:break
+        if total<80000:break
         v=o.modifiers[0]
         keep=len(o.data.loop_triangles)
         if v.segments>1:

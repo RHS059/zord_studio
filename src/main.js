@@ -45,6 +45,7 @@ const list=[
  ['Falcon','Wings','#b98a11','M1 5l6 1 4 5V6l2-1 2 1-2 2v3l4-5 6-1-1 4-5 4-3 1-.5 3 1 3-2.5-1-2.5 1 1-3-.5-3-3-1-5-4zM4 8l3 2m13-2-3 2']
 ]
 const mastodonViews=['mastodon','mastodon-arms','mastodon-cannons','ninja-arms','ninja-cannons']
+const apeIndex=list.findIndex(([name])=>name==='Ape')
 const falconIndex=list.length-1
 const buttons=list.map(([name,desc,tint,d],i)=>{
  const btn=document.createElement('button')
@@ -632,7 +633,7 @@ async function boot(){
   const safe=Math.max(.50,(w-gap)/w)
   const dir=flat?new V(0,.0001,1):
    mast?(mast.joined?new V(.29,.12,1):new V(.85-.42*progress,cityView?.04:.32,1)):bird.root?(bird.head?new V(1.72,.18,1):bird.close?new V(1.7,.14,.82):
-   bird.stance==='Flight'?new V(.61,.78,1):bird.stance==='Call'?new V(1.4,.36,1):bird.stance==='Swoop'?new V(.66,.5,1):bird.stance==='Folded'?new V(1.2,.65,1):new V(.88,.30,1)):posing?new V(.27,.17,1):selected?new V(.85,.44,1):new V(.39,.20,1)
+   bird.stance==='Flight'?new V(.61,.78,1):bird.stance==='Call'?new V(1.4,.36,1):bird.stance==='Swoop'?new V(.66,.5,1):bird.stance==='Folded'?new V(1.2,.65,1):new V(.88,.30,1)):posing?new V(.27,.17,1):selected===apeIndex?new V(.36,.064,1):selected?new V(.85,.44,1):new V(.39,.20,1)
   dir.normalize()
   if(automatic&&!posing&&!selected&&(!docked||cityView)&&(!mast||!mast.joined||cityView)){
    const aspect=camera.aspect*safe
@@ -1135,7 +1136,7 @@ async function boot(){
  function openModel(index,forward=false){
   if(filming)return
   if(!busy){++swapRequest;notice.textContent='';filmEdition.disabled=false}
-  if(busy){pendingSelection={index,forward};return}
+  if(busy){pendingSelection=()=>openModel(index,forward);return}
   if(cinematic){toggle(false);movie(false)}
   if(posing){
    rotate(false);inspectHand.leave();editor.reset();switchStyle(false)
@@ -1156,9 +1157,26 @@ async function boot(){
  window.openMastodon=(view='mastodon')=>{if(mastodonViews.includes(view))openModel(view)}
  window.openFalcon=()=>openModel(falconIndex)
  window.openNinja=()=>openModel(0)
+ async function showApe(arm){
+  // The two inspection links use the production Combine and Pose hierarchies.
+  // Replay the whole inspection after a finish swap, including pose and focus.
+  if(busy){
+   const route=location.hash
+   pendingSelection=()=>{if(location.hash===route)showApe(arm)}
+   return
+  }
+  openModel(arm?0:apeIndex)
+  environment(false)
+  if(!arm)return
+  await enterPose()
+  if(!posing||location.hash!=='#ape-arm')return
+  editor.pick(poseRig.getObjectByName('Ape_elbow'))
+  focus([poseRig.getObjectByName('Ape')],null,null,null,new V(-.68,.08,1))
+ }
  buttons.forEach((btn,i)=>btn.onclick=()=>openModel(i))
  window.addEventListener('hashchange',()=>{
-  if(location.hash==='#falcon')window.openFalcon()
+  if(location.hash==='#ape'||location.hash==='#ape-arm')showApe(location.hash==='#ape-arm')
+  else if(location.hash==='#falcon')window.openFalcon()
   else if(location.hash==='#ninja'||location.hash==='#assembly')window.openNinja()
  })
  function showAll(t){
@@ -1258,7 +1276,7 @@ async function boot(){
   poseRig.traverse(o=>{if(o.isMesh&&o.visible&&!shown.has(o)){hidden.push(o);o.visible=false}})
   try{return draw()}finally{for(const o of hidden)o.visible=true}
  }
- function focus(nodes,elbow,hand,neckView){
+ function focus(nodes,elbow,hand,neckView,direction){
   if(!posing)return
   if(!nodes){fit(true);return}
   rotate(false)
@@ -1289,7 +1307,7 @@ async function boot(){
   })
   if(box.isEmpty())return
   const center=box.getCenter(new V()),size=box.getSize(new V())
-  const dir=camera.position.clone().sub(controls.target).normalize()
+  const dir=(direction||camera.position.clone().sub(controls.target)).normalize()
   let dist=Math.max(1.4,size.y,Math.max(size.x,size.z)/camera.aspect)*3.7
   elbowAnchor=null
   if(elbow){
@@ -1315,9 +1333,9 @@ async function boot(){
   busy=status
   if(window.filmMeta)$('loading').hidden=!status
   if(!status&&pendingSelection){
-   const {index,forward}=pendingSelection
+   const resume=pendingSelection
    pendingSelection=null
-   queueMicrotask(()=>openModel(index,forward))
+   queueMicrotask(resume)
   }
   for(const id of ['poseMode','transformMode','classic','modern','enamel','jumpFalcon','filmEdition'])$(id).disabled=status
  }
@@ -1475,6 +1493,7 @@ async function boot(){
   if(location.hash.startsWith('#watch-mastodon'))returnView=filmRoute(location.hash)==='mastodon'?'ninja-arms':'ninja-cannons'
   if(/^#watch(?:-ninja|-falcon|-thunder|-tiger|-mega-tiger|-mastodon|-mastodon-cannons)?(?:-classic|-modern|-enamel)?$/.test(location.hash))await screen(filmRoute(location.hash),false)
   else if(mastodonViews.includes(location.hash.slice(1)))window.openMastodon(location.hash.slice(1))
+  else if(location.hash==='#ape'||location.hash==='#ape-arm')await showApe(location.hash==='#ape-arm')
   else if(location.hash==='#falcon')openModel(falconIndex,true)
   else if(/^#(classic-)?(neck|socket)$/.test(location.hash)){
    environment(false)

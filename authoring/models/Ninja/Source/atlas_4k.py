@@ -21,20 +21,20 @@ LAYOUT={
 'ruby':(3504,2976,592,640)}
 for i,k in enumerate(('brass','blue','yellow','red','ivory','wine','navy','white')):
  LAYOUT[k]=(i*512,3616,512,480)
-# UV bounds for the machined parts and new phalanges, with edge bleed margin.
+# UV bounds for the machined parts, phalanges and Ape suit, with edge bleed margin.
 extents={'dark': (-0.49, -0.47, 1.46, 1.48),
 'rubber': (-1.38, -1.46, 1.87, 1.89),
 'black': (-0.74, -0.27, 1.2, 1.33),
 'steel': (-0.63, -0.74, 1.54, 1.53),
 'ruby': (-0.11, -0.11, 1.11, 1.11),
 'silver': (-0.51, -0.37, 1.49, 1.35),
-'gold': (-0.74, -0.37, 1.38, 1.41),
-'brass': (-0.3, -0.22, 1.28, 1.13),
+'gold': (-0.74, -0.53, 1.38, 1.41),
+'brass': (-0.64, -0.34, 1.28, 1.27),
 'wine': (-0.28, -0.01, 1.33, 1.16),
 'yellow': (0.1, -0.21, 1.29, 0.84),
 'ivory': (-0.17, -0.17, 1.12, 1.18),
-'white': (-0.24, -0.3, 1.5, 1.76),
-'red': (-0.31, -0.14, 1.18, 1.37),
+'white': (-0.47, -0.3, 1.5, 1.76),
+'red': (-0.31, -0.33, 1.18, 1.37),
 'navy': (-0.38, -0.27, 1.15, 1.37),
 'blue': (-0.3, -0.27, 1.32, 1.27)}
 def coord(name):
