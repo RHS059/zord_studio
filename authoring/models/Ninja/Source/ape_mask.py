@@ -57,17 +57,30 @@ def _mantle(h, sliding):
     seat = -.031 if sliding else 0
     rim = .304 if sliding else .346
     # The fixed cover uses a flat, seated collar on top of the lintel.
-    base = 3.144 if sliding else 3.1815
+    base = 3.183 if sliding else 3.201
     drum(h,'Collar','wine',(0,seat,(base+3.228)/2),
-         rim-.027 if sliding else rim,3.228-base,'Z',24,.009)
-    drum(h,'Collar • armor','red',(0,seat,3.222),rim+.003,.042,'Z',24,.008,1,rim-.024)
-    drum(h,'Head • neck','dark',(0,0,3.30),.219,.17,'Z',20)
+         rim-.178 if sliding else rim-.294,3.228-base,'Z',24,.009,2,
+         rim-.015 if sliding else rim-.143)
+    armor = drum(h,'Collar • armor','red',(0,seat,3.222 if sliding else 3.256),
+         rim+.003 if sliding else .192,.042,'Z',24,.008,1,rim-.024 if sliding else rim+.004)
+    drum(h,'Head • neck','dark',(0,0,3.318),.219,.134,'Z',20)
     drum(h,'Head • temple seal','rubber',(0,0,3.581),.210,.049,'Z',24)
 
+    if not sliding:
+        # The Classic rim flares into the side guards. Turn the forward
+        # lip down below the gold jaw instead of crossing the face.
+        origin = V(h['pivot']) + armor.location
+        for point in armor.data.vertices:
+            offset = (point.co + origin).x + 1.98
+            if offset < -.176:
+                point.co.x += (-.176 - offset)*.93
+        drum(h,'Collar • chin rest','red',(0,-.141,3.204),.142,.024,'Z',28,.005,2,.183)
+        drum(h,'Collar • seat','wine',(0,0,3.211),.070,.024,'Z',20,.003)
     # Lacquered, flaring nape. Its inset lower return continues to the ears.
-    rows = [(3.212,.360,.318),(3.255,.350,.312),(3.442,.299,.276),
+    rows = [(3.254,.360,.318),(3.278,.350,.312),(3.442,.299,.276),
             (3.471,.299,.276),(3.485,.295,.271),(3.601,.300,.279)]
     if sliding:
+        rows[:2]=[(3.212,.360,.318),(3.255,.350,.312)]
         rows = [(w,min(r,.299),min(d,.268)) for w,r,d in rows]
     _loft(h,'Guard • nape','red',[
         [(r*sin(a), d*cos(a), z) for a in (-pi/2+i*pi/14 for i in range(15))]
@@ -85,7 +98,7 @@ def _mantle(h, sliding):
                        (outer,.104), (outer-.044,.169), (inner,.149)]
             return [(s*u,y,w) for u,y in outline]
         _loft(h,'Guard • cheek','red',[
-            cheek(3.211,.375,.135,-.208), cheek(3.240,.374,.142,-.217),
+            cheek(3.211 if sliding else 3.231,.375,.135,-.208), cheek(3.240 if sliding else 3.264,.374,.142,-.217),
             cheek(3.434,.311,.197,-.232), cheek(3.472,.308,.202,-.227),
             cheek(3.602,.308,.202,-.218)])
         stamp(h,'Guard • cheek return','wine',[(s*u,w) for u,w in

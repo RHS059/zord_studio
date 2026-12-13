@@ -160,7 +160,16 @@ def gauntlet(elbow,animal,pivot):
         base=n*(len(profile)-1)
         indices.extend((base+j,base+(j+1)%n,(j+1)%n,j) for j in range(n))
         mesh(boot,name,material,[v for row in stations for v in row],indices,smooth=True)
-    sleeve("Wrist • gaiter","rubber",rows)
+    # On the Ape the sliding helmet carrier now closes the entire
+    # throat. Retain a narrow sprung ring around the crown coupling.
+    if ape:
+        boot['slide']=list(-rise)
+        boot['range']=list(head['range'])
+        ring=V(center)+V((-.095,0,-.116))
+        from mechanical import ring as seal_ring
+        seal_ring(boot,'Wrist • gaiter','rubber',ring,.018,.046,.014,'Z',28)
+    else:
+        sleeve("Wrist • gaiter","rubber",rows)
     # The docking carrier drives the choreography. The swivel beneath it is
     # an independent joint and all fifteen finger pivots are preserved.
     carrier=joint(elbow,animal+' glove',pivot)

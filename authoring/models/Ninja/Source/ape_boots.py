@@ -140,11 +140,30 @@ def greave(p,s,u):
                 vertex.co.x -= .176*min(1,max(0,(w-1.186)/.298))
     # Rigid apron and front patella stay with the shin. Only the two
     # outer returns flank the descending hinge during compaction.
-    capsule('kneecap','red',.193,1.059,1.488,-.642,-.326,.027)
-    stamp(p,'Shin • patellar saddle','red',[(-.550,.952),(-.550,h(edge+.115)),
-           (-.373,h(edge+.045)),(-.322,h(edge-.031)),(-.334,.934)],u-.112,u+.112,'X',.013)
-    capsule('rolled rim','gold',.143,1.094,1.491,-.658,-.631,.008)
-    capsule('slot','black',.124,1.094,1.491,-.664,-.653,.004)
+    crown=1.691 if edition.modern else 1.488
+    capsule('kneecap','red',.193,1.059,crown,-.642,-.326,.027)
+    # A curved saddle returns the patella over the hinge. Its inner face
+    # clears the silver cylinder, even when the upper leg is fully nested.
+    edge_rows = [(.954,.129,-.510,-.284), (1.087,.167,-.528,-.281),
+                 (1.198,.164,-.534,-.285), (1.302,.155,-.541,-.298),
+                 (1.368,.123,-.562,-.341)]
+    vertices=[]
+    for height,width,front,back in edge_rows:
+        z=h(height)
+        lip=front if edition.modern else front-.046
+        for x in (-1.,-.75,0.,.75,1.):
+            vertices.append(xyz(u+x*width,lip+.029*x*x,z))
+        for x in (1.,.75,0.,-.75,-1.):
+            r=back-.022 if not edition.modern else back/.716
+            vertices.append(xyz(u+x*width,r+.041*x*x,z))
+    faces=[tuple(range(9,-1,-1)),tuple(range(len(vertices)-10,len(vertices)))]
+    for j in range(0,len(vertices)-10,10):
+        for i in range(10):
+            a=j+i;b=j+(i+1)%10
+            faces.append((a,b,b+10,a+10))
+    mesh(p,'Shin • patellar saddle','red',vertices,faces,.014,2)
+    capsule('rolled rim','gold',.143,1.094,crown+.003,-.658,-.631,.008)
+    capsule('slot','black',.124,1.094,crown+.003,-.664,-.653,.004)
     drum(p,'Shin • pin seat','brass',(u,-.670,1.095),.140,.023,'Y',24,.007)
     drum(p,'Shin • pin','gold',(u,-.688,1.095),.129,.034,'Y',24,.010,2)
     drum(p,'Shin • button','gold',(u,-.707,1.095),.103,.014,'Y',24,.006)
@@ -173,73 +192,116 @@ def sole(boot,s):
             point.co.z -= factor*span*min(1,(.425-w)/.37)
 
 
-def hinge(hip,knee,s,axis):
-    """Cross-pin, fixed central eye and two cheeks on the sliding boot post."""
-    from mechanical import ring
-    u = _axis(s)
-    unit = .895 if edition.modern else 1.
-    # Compensate for the thigh stock dimensions in the Modern cut.
-    def fixed(name,mat,v,w,r,length,ax='X'):
-        if name=='eye':
-            piece=ring(hip,'Femur • eye',mat,xyz(u,v,w),.065*unit,r,length,'Y',28)
-        else:
-            piece=drum(hip,'Femur • '+name,mat,(u,v,w),r,length,ax,28,.005)
-        if edition.modern:
-            origin=Vector(hip['pivot'])+piece.location
-            for point in piece.data.vertices:
-                x,y,z=point.co+origin
-                point.co=Vector(((x+1.98)/.855-1.98,y/.846,z))-origin
-        return piece
+# The Master elbow's .160 link is enlarged around its centre to .216.
+# Turn it around the leg's vertical axis. The knee now folds toward
+# the heel and the slotted faces still sit on the two transverse cheeks.
+KNEE_SCALE = 1.35
 
-    # The upper pivot and silver leg share the thigh casting. Its
-    # narrow neck stops above the slot swept out by the calf at 90°.
-    fixed('eye','black',0,axis,.166*unit,.162*unit)
-    fixed('throat','steel',0,axis+.204*unit,.124*unit,.096*unit,'Z')
-    fixed('ferrule','dark',0,axis+.233*unit,.205*unit,.038*unit,'Z')
-    r=.062*unit
-    drum(knee,'Knee • spindle','steel',(u,0,axis),r,.339*unit,'X',24,.004)
-    for a in (-1,1):
-        def pos(d):
-            return (u+a*d*unit,0,axis)
-        # The two webs take the axle load straight into the sliding shoe.
-        profile(knee,'Knee • trunnion','dark',*pos(.126),
-                [(x*unit,y*unit)for x,y in ((.063,-.039),(.141,-.039),(.151,-.028),
-                 (.151,.024),(.138,.037),(.063,.037))],'X',24,a)
-        q(knee,'Knee • clevis','dark',(u+a*.121*unit,0,axis-.151*unit),
-          (.068*unit,.176*unit,.164*unit),.016,2)
-        drum(knee,'Knee • axle seat','brass',pos(.163),.105*unit,.013*unit,'X',24,.003)
-        drum(knee,'Knee • cap','gold',pos(.172),.091*unit,.013*unit,'X',24,.004)
-        drum(knee,'Knee • lock','dark',pos(.180),.055*unit,.009*unit,'X',8,.002)
-        drum(knee,'Knee • bolt','steel',pos(.186),.039*unit,.008*unit,'X',6,.002)
-    # A constant-section post remains engaged as the ankle retracts.
-    lower = axis-.404
-    upper = axis-.201*unit
-    drum(knee,'Knee • post','rubber',(u,0,(lower+upper)/2),.210*unit,upper-lower,'Z',24,.010)
+
+def hinge(hip,s,axis):
+    from master_elbow import cartridge, HALF_SPAN
+    from ape_sockets import shells
+    side = 'L' if s<0 else 'R'
+    u = _axis(s)
+    k = .883 if edition.modern else .985
+    before = set(hip.children_recursive)
+    knee, lower = cartridge(hip,u,0,axis,k,'Ape / knee '+side,
+                            'Ape / knee lower '+side)
+    shells(hip,lower,u,0,k,axis+HALF_SPAN,axis-HALF_SPAN)
+    # A solid shank seats each white key in its dark socket. The upper
+    # locking shoe meets the silver thigh. The lower one carries the ram.
+    for joint_part,sign,depth in [(hip,1,.209),(lower,-1,.191)]:
+        drum(joint_part,'Knee • arbor','steel',(u,0,axis+sign*(.144+depth)*.5),
+             .036*k,depth-.144,'Z',16)
+        for wall in (-1,1):
+            shape=[(u+wall*x*k,y*k) for x,y in [
+                (.052,-.010),(.067,-.020),(.109,-.020),
+                (.109,.020),(.067,.020),(.052,.010)]]
+            stamp(joint_part,'Knee • key','black',shape,
+                  *sorted((axis+sign*.149,axis+sign*.166)),'Z')
+
+    # Bake the installation into vertices and pin positions, never into
+    # animated scales. The same rigid frame is used in Blender and the GLB.
+    center=V(xyz(u,0,axis))
+    scale=Matrix.Diagonal(V((-KNEE_SCALE,-KNEE_SCALE,KNEE_SCALE)))
+    def installed(p):
+        return center+scale@(p-center)
+    members=[o for o in hip.children_recursive if o not in before and o.type=='MESH']
+    origins={part:V(part.parent['pivot'])+part.location for part in members}
+    for pin in (knee,lower):
+        pin['pivot']=list(installed(V(pin['pivot'])))
+        pin.location=V(pin['pivot'])-V(pin.parent['pivot'])
+        pin['rest']=list(pin.location)
+    for part in members:
+        part.location=installed(origins[part])-V(part.parent['pivot'])
+        for vertex in part.data.vertices:
+            vertex.co=scale@vertex.co
+        for modifier in part.modifiers:
+            if modifier.type=='BEVEL':modifier.width*=KNEE_SCALE
+        if part.name.startswith('Master • keyed insert'):
+            part.data.materials[0]=material('dark')
+        if part.name.startswith(('Bicep socket','Bracer socket')):
+            part.name='Knee • socket'
+
+    # A two-step rolled return covers the joint and seals the leg sleeve.
+    # It is smaller than the through-bore of the sliding boot.
+    unit=.89 if edition.modern else 1.
+    # This front apron travels with the double hinge. It shields both
+    # keyways while leaving the side service caps and the bend unobstructed.
+    apron=[(-.187,0),(-.177,.070),(-.146,.119),(-.088,.145),
+           (-.070,.096),(-.067,.034)]
+    path=apron+[ (x,-z) for x,z in reversed(apron[1:]) ]
+    stamp(knee,'Knee • shield','black',[(x*unit,axis+z) for x,z in path],
+          u-.119*unit,u+.119*unit,'X',.014,2)
+    # Side cheeks meet the rolled sockets and overlap the end of the
+    # double link. Their scalloped inner edges expose the service caps.
+    for mount,sign in ((hip,1),(lower,-1)):
+        cheek=[(-.126,.182),(-.102,.212),(-.042,.231),(.046,.224),
+               (.084,.196),(.110,.119),(.084,.074),(.023,.070),
+               (-.019,.062),(-.062,.037),(-.102,.034),(-.126,.077)]
+        for face in (-1,1):
+            stamp(mount,'Knee • cheek','black',
+                  [(v*unit,axis+sign*h) for v,h in cheek],
+                  *sorted((u+face*.167*unit,u+face*.188*unit)),'X',.007)
+
+    def ring(parent,name,mat,sign,section):
+        profile(parent,'Knee • '+name,mat,u,0,axis,
+                [(r*unit,d) for r,d in section],'Z',24,sign)
+    ring(hip,'thigh socket','dark',1,[
+        (.136,.238),(.173,.238),(.186,.249),(.200,.276),(.218,.286),
+        (.218,.316),(.004,.316),(.004,.282),(.136,.282)])
+    ring(hip,'sleeve band','steel',1,[
+        (.203,.287),(.221,.287),(.229,.294),(.229,.314),(.202,.314)])
+    ring(lower,'lower socket','dark',-1,[
+        (.137,.214),(.173,.214),(.191,.224),(.210,.251),(.210,.273),
+        (.004,.273),(.004,.258),(.137,.258)])
+    drum(lower,'Knee • piston','black',(u,0,axis-.338),.219*unit,.159,'Z',24,.007)
     for i in range(3):
-        drum(knee,'Knee • gaiter','black',(u,0,upper-.028-.030*i),.228*unit,.021,'Z',24,.006)
+        ring(lower,'gaiter','rubber',-1,[
+            (.205,.271+i*.030),(.229,.271+i*.030),(.231,.275+i*.030),
+            (.231,.289+i*.030),(.228,.292+i*.030),(.205,.292+i*.030)])
+
+    # These pre-fitted parts already match the receiving piston.
+    for part in hip.children:
+        if part not in before and part.type=='MESH':part['hip_stock']=True
+    return lower
 
 
 def leg(root,s):
+    from ape_hips import hip_joint, upper_thigh
     side = 'L' if s<0 else 'R'
     shift = .502 if edition.modern else .675
     axis = KNEE-shift
     u = s*.346
-    hip = joint(root,'Ape / hip '+side,xyz(.35*s,0,1.79),
-                rot=(-s*STANCE,0,0),interval=(.04,.46))
-    knee = joint(hip,'Ape / knee '+side,xyz(.35*s,0,axis))
-    boot = joint(knee,'Ape / shin '+side,xyz(.35*s,0,KNEE),
+    hip = hip_joint(root,s,STANCE)
+    lower = hinge(hip,s,axis)
+    boot = joint(lower,'Ape / shin '+side,xyz(_axis(s),0,KNEE),
                  shift=(0,0,shift),interval=(.31,.81))
     greave(boot,s,u)
     heel(boot,s)
     sole(boot,s)
     shield(boot,s)
-    hinge(hip,knee,s,axis)
-
-    # The lower silver sleeve terminates at the upper eye of the new knee.
-    base = axis + (.208 if edition.modern else .228)
+    base = axis+.303
     drum(hip,'Satin piston','silver',(u,0,(base+1.300)/2),.326,1.300-base,'Z',24,.009)
     drum(hip,'Shrouded piston • joint','steel',(u,0,1.291),.333,.022,'Z',24)
-    drum(hip,'Shrouded piston • upper','silver',(u,0,1.496),.337,.388,'Z',24,.007)
-    drum(hip,'Upper leg collar','black',(u,-.013,1.695),.249,.138,'Z',24,.015,2)
-    drum(hip,'Hip • bearing','rubber',(u,-.013,1.786),.197,.169,'Z',16,.010)
-    drum(hip,'Hip pivot','dark',(u,.085,1.868),.064,.721,'Y',12)
+    upper_thigh(hip,s)

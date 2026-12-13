@@ -61,14 +61,8 @@ def _belt(p,modern):
         outline=_sym(top)+list(reversed(_sym(bottom)))
         stamp(p,name,m,[(u,_upper(w)) for u,w in outline],front,back,b=bevel,seg=2)
 
-    # A raised, arched skirt sits over the two thigh bearings. The inboard
-    # point is longer than the two sides so the thighs remain free to swing.
-    q(p,'Hip core','red',(0,0,_upper(1.705)),(1.242,.841,.382),.076,3)
-    skirt=[(0,1.439),(.070,1.452),(.161,1.513),(.289,1.555),
-           (.425,1.571),(.545,1.562),(.622,1.560)]
-    strip('Pelvis • arch','wine',[(0,1.805),(.598,1.805)],skirt,-.451,-.312,.017)
-    strip('Pelvis • plate','red',[(0,1.824),(.596,1.824)],
-          [(x,y+.018) for x,y in skirt],-.470,-.371,.020)
+    from ape_hips import pelvic_shell
+    pelvic_shell(p)
 
     # Sash parts are named for the real cut made for the telescoping mantle.
     # The two edge bands and the buckle run proud of the steel housing.
@@ -109,7 +103,7 @@ def _cuirass(p,modern):
     # the shell on the inside only, retaining identical visible surfaces.
     wall=-.049 if modern else -.251
     q(p,'Pectoral shell','red',(0,(wall-.595)/2,2.698),(1.367,.595+wall,.964),.087,3)
-    q(p,'Hatch • lintel','red',(0,(wall+.352)/2,3.165),(1.252,.446-wall,.031),.011,2)
+    q(p,'Hatch • lintel','red',(0,(wall+.352)/2,3.165),(1.374,.446-wall,.031),.011,2)
     q(p,'Hatch • sill','red',(0,.157,_lower(2.130)),(1.218,.480,.073),.015)
     q(p,'Hatch • interior','wine',(0,wall+.007,2.674),(1.213,.035,.872),.010)
     # Two distinct plates with rolled corners and a notch under the seal.
@@ -227,7 +221,7 @@ def _hatch(p,modern):
     # Recess the top landing behind the bearing axis. The two angled lower
     # corners clear the elbow cheeks when the spine opens.
     q(p,'Hatch • lintel return','red',(0,(.498/k+.380)/2,3.166),
-      (1.292,.498/k-.380,.044),.010)
+      (1.371,.498/k-.380,.044),.010)
     _hinges(p,hatch,modern)
     def plate(name,m,points,a,b,bevel=.006):
         return stamp(hatch,'Hatch • '+name,m,[(x,_lower(h)) for x,h in points],
@@ -259,8 +253,25 @@ def _hatch(p,modern):
             limit=.968 if modern else .977
             bottom=[(v,3.172-sqrt(limit**2-(.551-v)**2))
                     for v in (wall,.015,.116,.235,.333)]
-        sections=bottom+[(back,2.224),(back,3.042),(.371,3.062),
-                  (.297,2.985),(.245,2.668),(.181,2.610),(wall,2.595)]
+        # Close the shoulders with the hatch. The upper hem runs below
+        # the diagonal trolley and follows the casting's corner radii.
+        sections=bottom+[(back,2.224),(back,3.045),(.483,3.095),
+                  (.331,3.098),(.254,3.105),(wall+.036,3.105),
+                  (wall,3.074)]
+        if not modern:
+            sections=bottom+[(back,2.224),(back,3.042),(.371,3.062),
+                      (.297,2.985),(.245,2.668),(.181,2.610),(wall,2.595)]
+            apron=[(wall,2.580),(.207,2.587),(.318,2.806),(.358,3.076),
+                    (.301,3.103),(.002,3.098),(-.072,3.073),
+                    (wall+.012,3.069),(wall,3.048)]
+            # In the wider fixed-glove edition the shoulder retracts
+            # along a shallower diagonal. Tuck the shutter into a
+            # guide behind the outer return during the opening stroke.
+            shutter=joint(hatch,'Ape / bell shutter '+('L' if s<0 else 'R'),
+                          xyz(s*.601,.187,2.865),shift=(-.165,-s*.030,0),
+                          interval=(.08,.24))
+            stamp(shutter,'Hatch • upper apron','red',[(v+.165,z) for v,z in apron],
+                  *sorted((s*.594,s*.608)),'X',.005)
         stamp(hatch,'Hatch • flared return','red',[(v/k,_lower(z)) for v,z in sections],
               *sorted((s*(wing-width/2),s*(wing+width/2))),'X',.013,2)
         # Raised edge on the underside of the moving shutter.
@@ -320,6 +331,126 @@ def trunk(p,elbow,arm):
     _belt(p,modern)
     _cuirass(elbow,modern)
     _hatch(elbow,modern)
+    _seal(elbow,modern)
+    _sills(p,elbow,modern)
     for s in (-1,1):
         arm(elbow,s)
         _carriage(elbow,s,modern)
+
+
+def _seal(p,modern):
+    """Lapped shoulder sills and a guided twin-axis helmet bed."""
+    k=.814 if modern else 1.
+    x=.806 if modern else 1.
+    for s in (-1,1):
+        # Bridge to the outside face of the diagonal shoulder rail.
+        a=.591 if modern else .656
+        wall=-.037 if modern else -.218
+        edge=.551 if modern else .675
+        outline=[(edge-.069,wall-.060),(edge-.017,wall-.060),
+                 (a+.008,wall+.020),(a+.008,.056),(edge,.19),(edge-.069,.206)]
+        stamp(p,'Bridge • rail cover','red',[(s*u/x,v/k) for u,v in outline],
+              3.155,3.182,'Z',.007,2)
+        q(p,'Bridge • rear seal','wine',(s*.657,.296/k,3.136 if modern else 3.149),
+          (.049,.326/k,.032 if modern else .016),.005)
+        q(p,'Bridge • forward post','red',(s*(.654 if modern else .633),
+          (wall-.064)/k,2.694),(.048,.040/k,.866),.006,2)
+        q(p,'Bridge • forward sill','red',(s*(.654 if modern else .633),
+          (wall-.044)/k,2.457),(.048,.068/k,.371),.006,2)
+    if not modern:
+        # On the fixed-cover version the spherical shoe rests on the
+        # deck itself. Its crown leaves the pitch bearing free to tilt.
+        drum(p,'Bridge • neck pedestal','red',(0,0,3.188),.290,.018,'Z',28,.004,2,.112)
+        drum(p,'Bridge • neck race','wine',(0,0,3.196),.082,.006,'Z',28,.002)
+        return
+    # The overhang fits around the trailing half of the helmet. The
+    # fixed part bears on the lintel, just clear of the rising carriage.
+    for s in (-1,1):
+        points=[(0,.243),(.104,.226),(.194,.190),(.262,.147),
+                (.292,.117),(.360,.117),(.390,.162),(.389,.354),(0,.351)]
+        stamp(p,'Bridge • neck return','red',[(s*u/x,v/k) for u,v in points],
+              3.158,3.183,'Z',.006,2)
+    # The head rises on a broad lift plate and moves aft on a captured
+    # dovetail.  The guide travels the full vertical stroke, while the
+    # saddle above it takes up the smaller longitudinal stroke.
+    w=3.170-.507
+    deck=joint(p,'Ape / helmet lift',xyz(0,0,w),shift=(0,0,-.507),interval=(.57,.97))
+    saddle=joint(deck,'Ape / helmet saddle',xyz(0,-.095,w),shift=(.095,0,0),interval=(.57,.97))
+    def symmetric(half):
+        return [(-u,v) for u,v in reversed(half)]+half
+    def half(node,key,m,pts,lo,hi,b=.005):
+        v0=-.095 if node==saddle else 0
+        stamp(node,'Gorget • '+key,m,[(u,v+v0) for u,v in symmetric(pts)],
+              w+lo,w+hi,'Z',b,2)
+    half(deck,'elevator','wine',[(.226,-.439),(.302,-.410),(.348,-.335),(.348,.065),
+         (.274,.109)],-.062,-.048,.004)
+    half(deck,'leading shield','red',[(.227,-.439),(.306,-.409),(.349,-.334),
+         (.349,-.262),(.309,-.263),(.237,-.327),(.151,-.374)],
+         -.058,.011,.006)
+    for s in (-1,1):
+        plate=[(.296,-.265),(.329,-.248),(.350,-.266),(.350,.095),
+               (.332,.113),(.298,.113)]
+        stamp(deck,'Gorget • elevator runner','red',[(s*u,v) for u,v in plate],
+              w-.057,w+.011,'Z',.008,2)
+    half(saddle,'lower table','red',[(.139,-.262),(.220,-.217),(.291,-.142),
+         (.291,.074),(.232,.111),(.099,.170),(.038,.190)],-.047,-.032)
+    drum(saddle,'Gorget • turntable','dark',(0,-.095,w-.030),.156,.017,'Z',32,.004)
+    for s in (-1,1):
+        outline=[(.095,-.267),(.214,-.218),(.291,-.140),
+                 (.291,.077),(.219,.123),(.113,.170),(.043,.197),
+                 (.040,.149),(.136,.086),(.173,.011),(.172,-.097),
+                 (.132,-.170),(.079,-.232)]
+        stamp(saddle,'Gorget • crest','red',[(s*u,v-.095) for u,v in outline],
+              w-.032,w-.014,'Z',.006,2)
+    drum(saddle,'Gorget • yoke','dark',(0,-.095,w),.021,.157,'X',24,.004)
+    for s in (-1,1):
+        q(saddle,'Gorget • pillow','steel',(s*.090,-.095,w-.012),(.021,.043,.041),.007)
+
+
+def _sills(root,p,modern):
+    # Shoulder mode turns the waist into the elbow of the larger arm.
+    # Fit the two shells to the same bearing as the original joint.
+    x=.806 if modern else 1.
+    y=.814 if modern else 1.
+    h=.439 if modern else .528
+    v0=-.201 if modern else -.277
+    v1=.028 if modern else .005
+    for s in (-1,1):
+        q(p,'Bridge • lower return','red',(s*.599,-.334 if modern else -.36,_lower(2.253)),
+          (.148,.325 if modern else .245,_lower(2.325)-_lower(2.181)),.018,2)
+        q(p,'Bridge • flashing','white',(s*.531,-.414,_lower(2.150)),
+          (.106,.167,_lower(2.203)-_lower(2.097)),.010,2)
+    q(p,'Bridge • pectoral bed','wine',(0,-.407,_lower(2.191)),
+      (1.164,.245,_lower(2.250)-_lower(2.132)),.013,2)
+    # Form a second shell around the upper half of the rotating eye.
+    trim=[(-.459,2.110),(-.418,2.103),(-.250,2.103),
+          (-.231,2.178),(-.231,2.318),(-.415,2.339),(-.459,2.280)]
+    stamp(p,'Bridge • inboard bearing cowl','white',[(v,_lower(w)) for v,w in trim],
+          -.629,-.377,'X',.017,2)
+    # Carry the belt along each side with the bushing enclosed.
+    for s in (-1,1):
+        q(root,'Sash • underlay','gold',(s*.504,.025,_upper(1.963)),
+          (.188,.794,_upper(2.069)-_upper(1.857)),.010,2)
+    # The half drum remains attached to the lower belt and stops just
+    # short of the rolled bearing lips above and below the gold band.
+    half=[((-h-r*cos(i*pi/30))/x, _upper(2.088+r*sin(i*pi/30)))
+          for r,steps in [(.191,range(-15,16)),(.169,range(15,-16,-1))] for i in steps]
+    stamp(root,'Sash • journal guard','gold',half,(v0+.024)/y,(v1-.024)/y,b=.003)
+    # The rear panel and front cap fall inside the radial bearing sweep.
+    for v,sgn in [(v0-.091,-1),(v1+.092,1)]:
+        side=[(-h-.045,1.845),(-h+.156,1.845),(-h+.156,2.108)]
+        side+=[(-h+.088*cos(i*pi/12),2.105+.088*sin(i*pi/12)) for i in range(13)]
+        stamp(root,'Sash • cheek','gold',[(u/x,_upper(w)) for u,w in side],
+            *sorted((v/y,(v+.045*sgn)/y)),b=.009,seg=2)
+    # The heel of the upper shell keys into a curved lip behind the bearing.
+    for s in (-1,1):
+        q(root,'Sash • rear gasket','brass',(s*.502,.346,_upper(2.058)),
+          (.157,.212,_upper(2.086)-_upper(2.024)),.008)
+    q(root,'Sash • rear support','gold',(-.473,.283,_upper(1.946)),
+      (.189,.316,_upper(2.080)-_upper(1.812)),.012)
+    q(root,'Sash • rear fill','brass',(-.372,.374,_upper(1.955)),
+      (.346,.147,_upper(2.087)-_upper(1.823)),.008)
+    # The rear seal overlaps the edge of the rising shutter as a
+    # continuous gasket, terminating inside the white sash.
+    q(p,'Bridge • rear curb','white',(0,.487 if modern else .454,_lower(2.134)),
+      (.826,.086,_lower(2.176)-_lower(2.098)),.009,2)

@@ -1,6 +1,6 @@
 import {Vector3,Quaternion,MathUtils} from 'three'
 import {wallSet} from './wall-set.js'
-import {setElbowBend} from './ape-elbow.js'
+import {setElbowBend,setKneeBend} from './ape-elbow.js'
 
 const {sin,cos,acos,atan2,hypot,PI}=Math
 const {clamp,lerp:mix}=MathUtils
@@ -97,6 +97,32 @@ function plant(edge,span,x,y,pad,pole,bridge=0,offset=0){
  }
  return [a,b]
 }
+
+// Find the first point on the actual boot to meet the wall. Both pins,
+// hip spread and toe rotation affect the silhouette, so take the profile
+// after those movements, with pitch temporarily aligned to world down.
+function plantBoot(pitch,lower,tilt,lift){
+ pitch.quaternion.setFromAxisAngle(Z,tilt)
+ lower.updateWorldMatrix(true,true)
+ const origin=pitch.matrixWorld.elements
+ const distance=origin[12]+g-.35*lift
+ let tangent=1
+ lower.traverseVisible(o=>{
+  if(!o.isMesh)return
+  const m=o.matrixWorld.elements,p=o.geometry.attributes.position
+  const dx=origin[12]-m[12],dy=origin[13]-m[13]
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+   const u=dx-m[0]*x-m[4]*y-m[8]*z
+   const v=dy-m[1]*x-m[5]*y-m[9]*z
+   // u cos(a) + v sin(a) = distance. Keep the smallest tan(a/2)
+   // among the reachable vertices, so the rest stay clear of the wall.
+   const disc=u*u+v*v-distance*distance
+   if(disc>=0&&v>0)tangent=Math.min(tangent,(distance-u)/(v+Math.sqrt(disc)))
+  }
+ })
+ pitch.quaternion.setFromAxisAngle(Z,tilt+2*Math.atan(tangent))
+}
 export function wallRun(bones,read,channels){
  // Include the sliding mantle leaves and the articulated palm meshes.
  // Only the root follows the launch arc. Blend every other animated channel.
@@ -117,14 +143,14 @@ export function wallRun(bones,read,channels){
  const limbs=['R','L'].map(side=>{
   const shoulder=bones['Ape__shoulder_'+side],fore=bones['Ape__forearm_'+side]
   const master=bones['Ape__master_'+side],swivel=bones['Ape__swivel_'+side]
-  const hip=bones['Ape__hip_'+side],knee=bones['Ape__knee_'+side]
+  const pitch=bones['Ape__hip_pitch_'+side],knee=bones['Ape__knee_'+side],lower=bones['Ape__knee_lower_'+side]
   const upper=shoulder.worldToLocal(master.getWorldPosition(new Vector3()))
   const span=hypot(upper.x,upper.y),offset=atan2(-upper.x,upper.y)
   const bridge=fore.position.y,pad=.125-swivel.position.x
   // Each suit has a different shoulder slide. Measure the deployed pivot
   // in the upright Ape frame so a planted palm cannot push the feet off.
   const pivot=Ape.worldToLocal(shoulder.getWorldPosition(new Vector3())).applyQuaternion(apeFacing)
-  return {shoulder,master,fore,hip,knee,span,offset,bridge,pad,pivot,hand:profile(fore,0),foot:profile(knee,0)}
+  return {shoulder,master,fore,pitch,knee,lower,span,offset,bridge,pad,pivot,hand:profile(fore,0)}
  })
  const climbY=t=>3.43+.112*t+.046*sin(PI*t/5)-.185*pulse(19,23,26,t)+.074*ease(24,26,t)
  function climb(t){
@@ -135,7 +161,7 @@ export function wallRun(bones,read,channels){
   Ape.quaternion.setFromAxisAngle(Z,tilt).multiply(apeFacing)
   // The head looks up the wall before the hips drive off the planted toe.
   bones.Ape__head.quaternion.copy(turn(Z,32+7*pulse(19,23,26,t))).multiply(turn(Y,-41-5*sin(t*PI/10)))
-  for(const [i,{shoulder,master,fore,hip,knee,span,offset,bridge,pad,pivot,hand,foot}] of limbs.entries()){
+  for(const [i,{shoulder,master,fore,pitch,knee,lower,span,offset,bridge,pad,pivot,hand}] of limbs.entries()){
    const local=t-i*10
    const cycle=Math.floor(local/20),phase=local-20*cycle
    const start=i*10+cycle*20
@@ -151,14 +177,8 @@ export function wallRun(bones,read,channels){
    // The opposite boot takes the load as the new hand closes.
    const step=(phase+10)%20
    const lift=Math.sin(PI*clamp((step-4)/16,0,1))**2*(1-ease(22,26,t))
-   // The thigh ends at a fixed pin. Roll the boot away on recovery,
-   // then solve the hip angle for the leading point of its real profile.
-   const v=.07+.035*sin(step*PI/10)-.594*lift
-   const reach=Math.max(...foot.map(([x,y])=>x*cos(v)+y*sin(v)))
-   const xFoot=depth+hip.position.y*sin(tilt)-.35*lift
-   const u=Math.asin(clamp((xFoot-reach)/knee.position.y,-1,1))
-   hip.quaternion.setFromAxisAngle(Z,u+tilt)
-   knee.quaternion.setFromAxisAngle(Z,v-u)
+   setKneeBend(knee,lower,rad*(17+22*lift))
+   plantBoot(pitch,lower,tilt,lift)
   }
   Ape.position.x+=limit(Ape,-1)-g
  }

@@ -1,9 +1,17 @@
-// The Master link has a pin at each end. Both turn around local +Z and
-// the length between them is fixed by the model, including during a fold.
+// The Master link splits flexion between its two offset pins. The knee
+// follows the same linkage with the hinge axes facing the other way.
 export const maxElbowBend=140*Math.PI/180
+export const maxKneeBend=Math.PI/2
+
+function flex(upper,lower,angle){
+ upper.rotation.z=angle/2
+ lower.rotation.z=angle/2
+}
 
 export function setElbowBend(master,forearm,radians){
- const total=Math.max(0,Math.min(maxElbowBend,radians))
- master.rotation.z=total/2
- forearm.rotation.z=total/2
+ flex(master,forearm,Math.max(0,Math.min(maxElbowBend,radians)))
+}
+
+export function setKneeBend(upper,lower,radians){
+ flex(upper,lower,-Math.max(0,Math.min(maxKneeBend,radians)))
 }

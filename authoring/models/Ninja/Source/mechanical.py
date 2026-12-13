@@ -159,6 +159,7 @@ def arm(root,modern):
                 bpy.data.objects.remove(o,do_unlink=True)
                 continue
             if f:
+                if o.get("hip_stock"): continue
                 # Shorten only the bottom return of the upper casting.
                 low=6.049 if ape else 6.16
                 if o.name.startswith('Sash • circular'):o.location.z+=.112
@@ -211,7 +212,7 @@ def arm(root,modern):
     if modern and ape:
         # Deep, broad helmet pocket inside the folded forearm. The head
         # slides down along the open lower slot when the hatch is raised.
-        bore(box(j,'Helmet travel','dark',(-2.059,0,5.233),(.739,.721,1.018),.114,2),
+        bore(box(j,'Helmet travel','dark',(-2.059,0,5.233),(.739,.721,1.176),.096,2),
              [o for o in geo(j) if o.name.startswith(('Pectoral shell','Hatch • interior','Hatch • lintel','Hatch • sill'))])
         # Compliant pads on the floor of the existing receiving cup.
         for sign in (-1,1):

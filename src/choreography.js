@@ -42,6 +42,9 @@ export function streetTransform(shot,rootName){
 
 export function choreography(model,timeline,clips){
  const bones={},channels={},handClips={Ape:[],Wolf:[]},headClips={Ape:[],Wolf:[]}
+ // Retime the carrier with the helmet in the wrist close-up. Its two
+ // slides must stay seated when the film delays head retraction.
+ const helmet=['Ape__head','Ape__helmet_lift','Ape__helmet_saddle','Seal_carrier_R']
  const bind=[]
  for(const key of roots){
   const root=model.getObjectByName(key)
@@ -66,7 +69,7 @@ export function choreography(model,timeline,clips){
    for(let p=target.parent;p;p=p.parent)if(p===carrier){
     handClips[actor].push(data);break
    }
-   if(name==='Ape__head'||name==='Wolf_head'||name==='Mandible')headClips[actor].push(data)
+   if(helmet.includes(name)||name==='Wolf_head'||name==='Mandible')headClips[actor].push(data)
   }
  }
  function read(key,frame){

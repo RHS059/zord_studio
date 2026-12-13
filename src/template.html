@@ -488,15 +488,18 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
  .cinematic:not(.film) #filmPicker{top:10px;left:128px;height:42px}
 }
 /* The standing Ape keeps its assembly timeline and edits one side at a time. */
-#apeDeck{display:grid;grid-template-columns:auto minmax(0,620px) auto auto;align-items:center;justify-content:center;gap:clamp(12px,2vw,30px);padding:8px 20px 6px;border-top:1px solid var(--line)}
+#apeDeck{display:grid;grid-template-columns:auto minmax(0,940px) auto auto;align-items:center;justify-content:center;gap:clamp(12px,2vw,30px);padding:8px 20px 6px;border-top:1px solid var(--line)}
 #apeDeck button{height:32px;padding:0 10px;font-size:12px;font-weight:620;white-space:nowrap;gap:6px}
 #apeSides{display:flex;gap:3px;padding:3px;border-radius:6px;background:#edf0f2}
 #apeSides button{flex:1;height:28px}
-#apeJoints{display:flex;gap:clamp(14px,2vw,32px);min-width:0}
+#apeJoints{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.4vw,24px);min-width:0}
 #apeReset{border:1px solid var(--line)}
 #apeProps svg{height:16px;width:16px}
 #apeProps[aria-pressed=false] path{display:none}
 #apeProps[aria-pressed=true] svg{color:var(--y)}
+@media(max-width:1100px){
+ #apeJoints{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 16px}
+}
 @media(max-height:700px) and (orientation:landscape){
  body:has(#apeDeck:not([hidden])) nav.panel{max-height:calc(100% - 8px);overflow-y:auto}
  body:has(#apeDeck:not([hidden])) nav button{height:clamp(28px,7dvh,45px)}
@@ -504,18 +507,34 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 @media(max-width:830px),(max-height:590px) and (orientation:landscape){
  #apeDeck{gap:8px;padding:5px 10px 2px}
  #apeDeck button{font-size:11px;padding:0 6px}
- #apeJoints{gap:12px}
+ #apeJoints{gap:3px 12px}
  #apeJoints label,#apeJoints output{font-size:11px}
 }
-@media(max-width:615px){
+@media(max-width:615px) and (orientation:portrait),(max-width:545px){
  #apeDeck{grid-template-columns:1fr auto auto;gap:4px 8px;padding-inline:12px}
- #apeJoints{grid-area:2/1/3/-1;gap:16px}
+ #apeJoints{grid-area:2/1/3/-1}
  #apeSides button{height:25px}
  #apeDeck button{padding-inline:8px}
+}
+@media(max-width:355px){
+ #apeJoints{column-gap:8px}
+ #apeJoints label,#apeJoints output{font-size:10px}
 }
 @media(max-height:590px) and (orientation:landscape){
  #apeJoints input{height:18px}
  #apeDeck{padding-block:2px}
+}
+/* Keep the model between the two tool rails on short portrait screens. */
+@media(max-height:720px) and (max-width:600px) and (orientation:portrait){
+ body:has(#apeDeck:not([hidden])) #stage{inset:0 48px}
+ body:has(#apeDeck:not([hidden])) :is(nav,aside).panel{top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;max-height:calc(100% - 8px);overflow-y:auto}
+ body:has(#apeDeck:not([hidden])) nav.panel{right:auto}
+ body:has(#apeDeck:not([hidden])) nav button{flex:none;width:32px;height:32px}
+ body:has(#apeDeck:not([hidden])) :is(nav button div,aside hr){display:none}
+}
+@media(min-width:546px) and (max-width:615px) and (orientation:landscape){
+ #apeJoints{column-gap:8px}
+ #apeJoints label,#apeJoints output{font-size:10px}
 }
 /* The same mastodon moves between the turntable, the joined pose and the two films. */
 #mastDeck,body:not(.atMastodon) :is(#mastSolo,#mastJoined),.atMastodon :is(nav,#transformMode,#poseMode,#dockFalcon){display:none}
@@ -654,7 +673,10 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 <div id="apeJoints">
 <label>Elbow<output id="apeElbowValue" for="apeElbow"></output><input id="apeElbow" type="range" min="0" value="0" data-label="elbow bend" title="Bend both elbow pivots together"></label>
 <label title="Rotate the forearm">Twist<output id="apeTwistValue" for="apeTwist"></output><input id="apeTwist" type="range" min="-90" max="90" value="0" data-label="forearm twist"></label>
-<label>Knee<output id="apeKneeValue" for="apeKnee"></output><input id="apeKnee" type="range" min="0" max="90" value="0" data-label="knee bend"></label>
+<label>Knee<output id="apeKneeValue" for="apeKnee"></output><input id="apeKnee" type="range" min="0" value="0" data-label="knee bend" title="Bend both knee pivots together"></label>
+<label>Hip swing<output id="apeSwingValue" for="apeSwing"></output><input id="apeSwing" type="range" min="-35" max="65" value="0" data-label="hip swing" title="Swing the leg forward or back"></label>
+<label>Hip lift<output id="apeLiftValue" for="apeLift"></output><input id="apeLift" type="range" min="8" max="35" value="8" data-label="hip lift" title="Lift the leg out to the side. Travel shortens near the fist."></label>
+<label>Thigh twist<output id="apeThighValue" for="apeThigh"></output><input id="apeThigh" type="range" min="-25" max="25" value="0" data-label="thigh twist" title="Turn the thigh around its long axis"></label>
 </div>
 <button id="apeProps" aria-pressed="false" title="Show the removable pair on the back"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg>Back swords</button>
 <button id="apeReset" title="Reset the Red Ape joints and accessories">Reset all</button>

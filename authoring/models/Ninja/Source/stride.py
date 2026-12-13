@@ -8,6 +8,17 @@ def elbow(bend,side,angle):
     bend('Ape / master '+side,upper,axis='Y')
     bend('Ape / forearm '+side,lower,axis='Y')
 
+def leg(bend,side,pitch,spread,twist,flex,tuck):
+    """Pitch and open the hip cradle before turning the thigh on its peg."""
+    outward=-1 if side=='R' else 1
+    bend('Ape / hip pitch '+side,pitch,axis='Y')
+    bend('Ape / hip spread '+side,outward*spread,axis='X')
+    bend('Ape / hip '+side,outward*twist,axis='Z')
+    upper,lower=split(flex)
+    bend('Ape / knee '+side,upper,axis='Y')
+    bend('Ape / knee lower '+side,lower,axis='Y')
+    bend('Ape / shin '+side,0,axis='Y',tuck=tuck)
+
 def cycle(samples,t):
     """Periodic cubic interpolation of the gait poses."""
     n=len(samples)
@@ -37,10 +48,9 @@ def apply(n,u,rig,f,d,a):
             hip=cycle([-35,-29,-22,-14,-4,7,14,13,4,-9,-25,-40,-49,-51,-47,-42],p)
             knee=cycle([19,23,27,24,20,15,17,30,47,60,66,63,49,31,23,19],p)
             tuck=cycle([.046,.10,.20,.24,.20,.13,.075,.085,.155,.20,.25,.25,.18,.09,.052,.04],p)
-            bend('Ape / hip '+side,hip-tilt,'Y')
-            # The moving lower leg has a separate journal and short damper.
-            bend('Ape / knee '+side,knee,'Y')
-            bend('Ape / shin '+side,0,'Y',.15*tuck)
+            # Turn the toe out and clear the planted leg on the return.
+            release=.5-.5*cos(tau*(p-.08))
+            leg(bend,side,hip-tilt,5*release,8*release,knee,.15*tuck)
             # Contralateral swing, elbow already flexing as the shoulder returns.
             bend('Ape / shoulder '+side,33*cos(tau*(p+.06))-13,'Y')
             elbow(bend,side,-54+14*cos(tau*(p+.1)))
@@ -103,9 +113,9 @@ def windup(n,u,rig,f):
         bend('Ape / head',-12*coil-9*reach)
         for side in ('L','R'):
             knee=19 if side=='R' else 34
-            bend('Ape / hip '+side,-20*coil-knee*knees-pitch)
-            bend('Ape / knee '+side,20*coil+48*knees)
-            bend('Ape / shin '+side,0,.039*coil+.018*knees)
+            brace=ramp(147,161)*(1-ramp(165,181))
+            leg(bend,side,-20*coil-knee*knees-pitch,6*brace,10*brace,
+                20*coil+48*knees,.039*coil+.018*knees)
             bend('Ape / shoulder '+side,21*coil-144*reach)
             # Draw the fists back by the shoulders before driving upward.
             elbow(bend,side,-124*coil-43*reach)

@@ -14,6 +14,7 @@ def shape_armor(root):
     # bearing surfaces on the cross-pin and the throat of the glove socket.
     for o in root.children_recursive:
         if o.type!='MESH': continue
+        if o.get("hip_stock"): continue
         name=o.name
         parent=o.parent.name
         center=Vector(o.parent['pivot'])+o.location

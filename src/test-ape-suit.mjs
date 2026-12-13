@@ -2,7 +2,6 @@
 // Sample the native Combine clip in 24 fps frames (zero-based). The glove
 // travels from Bear and has different hand channels in the pose editor.
 import assert from 'node:assert/strict'
-import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {inflateSync} from 'node:zlib'
 import {AnimationMixer,Box3,DoubleSide,Quaternion,Raycaster,Vector3} from 'three'
@@ -10,7 +9,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {stageViews} from './scene.mjs'
 import {compileTimeline} from './timeline.mjs'
 import {choreography} from './choreography.js'
-import {maxElbowBend} from './ape-elbow.js'
+import {maxElbowBend,maxKneeBend} from './ape-elbow.js'
 
 const timeline=JSON.parse(readFileSync('src/timeline.json'))
 const reel=compileTimeline(timeline)
@@ -28,14 +27,10 @@ async function load(key){
  const ape=find('Ape'),glove=find('Ape_glove'),rack=find('Ape__display_props')
  assert.equal(rack?.visible,false,key+' loose props must start unmounted')
  for(const side of 'LR')assert.equal(find('Ape__red_prop_'+side)?.parent,rack,key+' prop '+side)
- const suit=[],digest=createHash('sha256')
+ const suit=[]
  function collect(o){
   if(o===glove||o===rack)return
-  if(o.isMesh){
-   suit.push(o)
-   digest.update(o.geometry.attributes.position.array)
-   digest.update(o.geometry.index.array)
-  }
+  if(o.isMesh)suit.push(o)
   o.children.forEach(collect)
  }
  collect(ape)
@@ -43,7 +38,36 @@ async function load(key){
  if(animations.length)mixer.clipAction(animations.find(a=>a.name==='Combine')).play()
  const sample=f=>{mixer.setTime(f/24);scene.updateMatrixWorld(true)}
  sample(0)
- return {key,find,ape,glove,rack,suit,sample,scene,animations,hash:digest.digest('hex')}
+ return {key,find,ape,glove,rack,suit,sample,scene,animations}
+}
+
+// The Classic knee piston and gaiter can round by one Blender world-space
+// float step (2^-21) along the slide during conversion to local Y. Keep
+// every other coordinate, all vertex attributes and topology exact.
+function checkCasting(key,a,b){
+ const tag=key+' '+a.name
+ assert.equal(a.name,b.name,tag)
+ assert.equal(a.parent.name,b.parent.name,tag)
+ assert.equal(a.material.name,b.material.name,tag)
+ const piston=key==='asset'&&/^Ape__knee_lower_[LR]$/.test(a.parent.name)&&
+  ['black','rubber'].includes(a.material.name)
+ const attributes=g=>({index:g.index,...g.attributes})
+ const left=attributes(a.geometry),right=attributes(b.geometry)
+ assert.deepEqual(Object.keys(left).sort(),Object.keys(right).sort(),tag)
+ for(const [name,x] of Object.entries(left)){
+  const y=right[name],label=tag+' '+name
+  assert.equal(x.itemSize,y.itemSize,label)
+  assert.equal(x.normalized,y.normalized,label)
+  assert.equal(x.array.constructor,y.array.constructor,label)
+  assert.equal(x.array.length,y.array.length,label)
+  if(piston&&name==='position'){
+   assert.ok(x.array.every((v,i)=>Object.is(v,y.array[i])||
+    (i%3===1&&Math.abs(v-y.array[i])<=2**-21)),label)
+  }else{
+   const bytes=t=>Buffer.from(t.buffer,t.byteOffset,t.byteLength)
+   assert.ok(bytes(x.array).equals(bytes(y.array)),label)
+  }
+ }
 }
 
 // The angular channels must carry whole downstream parts. Measure the
@@ -88,39 +112,62 @@ function checkMechanism({key,find,sample,scene,animations,rack}){
   }
   assert.equal(swivel.parent,arm)
   assert.equal(hand.parent,swivel)
-  assert.equal(knee.parent,joint('hip'))
-  assert.equal(shin.parent,knee)
+  const pitch=joint('hip_pitch'),spread=joint('hip_spread'),thigh=joint('hip'),distal=joint('knee_lower')
+  const beam=find('Ape__pelvic_beam')
+  assert.ok(beam&&pitch.parent===beam&&spread.parent===pitch&&thigh.parent===spread,
+   key+' missing three-axis hip '+side)
+  assert.ok(knee.parent===thigh&&distal.parent===knee&&shin.parent===distal,
+   key+' missing double knee '+side)
+  // The stock hip has 28 units between bearings and 9.75 to each
+  // thigh attachment. The fitted cartridge retains its aspect ratio.
+  assert.ok(Math.abs(thigh.position.y-9.75*pitch.position.length()/14)<.0001,
+   key+' shifted thigh attachment '+side)
+  const kneeLink=casting(knee,distal,'black')
+  assert.ok(distal.position.y>.15&&kneeLink.min.y<.02&&kneeLink.max.y>distal.position.y-.02,
+   key+' missing knee link '+side)
   assert.equal(joint('socket_shutter').parent,shin)
   // The old fists measured .202 × .242 in Classic, .155 × .196 in Modern.
   const size=envelope(hand)
   assert.ok(size.x>(key==='asset' ? .30 : .24)&&size.z>(key==='asset' ? .33 : .27),
    key+' fist '+side+' too narrow '+size.toArray())
-  return {arm,master,swivel,knee,upper:master.position.clone(),lower:arm.position.clone(),peaks:[0,0,0]}
+  const pins=[master,arm,pitch,spread,thigh,knee,distal].map(o=>[o,o.position.clone()])
+  return {arm,master,swivel,knee,distal,pitch,spread,thigh,pins,peaks:[0,0,0,0,0,0]}
  })
+ const limits=[maxElbowBend*180/Math.PI,90,maxKneeBend*180/Math.PI,65,16,12]
+ const head=find('Ape__head'),saddle=find('Ape__helmet_saddle')
+ if(key!=='asset')assert.ok(saddle&&saddle.parent===find('Ape__helmet_lift'),key+' missing helmet support')
  function inspect(f){
   assert.equal(rack.visible,false,key+' props in motion at '+f)
-  for(const {arm,master,swivel,knee,upper,lower,peaks} of limbs){
+  if(saddle){
+   const separation=position(head).distanceTo(position(saddle))
+   assert.ok(separation<.004,key+' helmet detached at '+f+' by '+separation)
+  }
+  for(const {arm,master,swivel,knee,distal,pitch,spread,thigh,pins,peaks} of limbs){
    const bend=master.rotation.z+arm.rotation.z
-   assert.ok(master.position.distanceTo(upper)<.0001&&arm.position.distanceTo(lower)<.0001,
-    key+' loose socket at '+f)
-   assert.ok(Math.abs(position(master).distanceTo(position(arm))-lower.length())<.0001,
-    key+' pin spacing changed at '+f)
-   assert.ok(Math.abs(master.rotation.z-arm.rotation.z)<.0001,key+' uneven hinge at '+f)
-   const angle=[bend,Math.abs(swivel.rotation.y),-knee.rotation.z]
-   for(let i=0;i<3;i++){
+   for(const [o,p] of pins)assert.ok(o.position.distanceTo(p)<.0001,key+' loose '+o.name+' at '+f)
+   for(const [a,b] of [[master,arm],[knee,distal]]){
+    assert.ok(Math.abs(position(a).distanceTo(position(b))-b.position.length())<.0001,
+     key+' pin spacing changed on '+a.name+' at '+f)
+    assert.ok(Math.abs(a.rotation.z-b.rotation.z)<.0001,key+' uneven hinge on '+a.name+' at '+f)
+   }
+   const angle=[bend,Math.abs(swivel.rotation.y),-knee.rotation.z-distal.rotation.z,
+    Math.abs(pitch.rotation.z),Math.abs(spread.rotation.x),Math.abs(thigh.rotation.y)]
+   for(let i=0;i<angle.length;i++){
     const degrees=angle[i]*180/Math.PI
-    assert.ok(degrees>=-.02&&degrees<=[maxElbowBend*180/Math.PI,90,90][i]+.02,key+' out of range at '+f+': '+degrees)
+    assert.ok(degrees>=-.02&&degrees<=limits[i]+.02,key+' axis '+i+' out of range at '+f+': '+degrees)
     peaks[i]=Math.max(peaks[i],degrees)
    }
   }
  }
  for(let f=0;f<=330;f+=.5){sample(f);inspect(f)}
- for(const {arm,master,swivel,knee,peaks} of limbs){
+ for(const {arm,master,swivel,knee,distal,pitch,spread,thigh,peaks} of limbs){
   assert.ok(peaks[0]>120&&peaks[1]>50&&peaks[2]>60,key+' missing windup '+peaks)
-  for(const j of [master,arm,swivel,knee])assert.ok(j.quaternion.angleTo(identity)<.002,key+' unlocked '+j.name)
+  assert.ok(peaks[3]>45&&peaks[4]>10&&peaks[5]>6,key+' inactive hip channel '+peaks)
+  for(const j of [master,arm,swivel,knee,distal,pitch,spread,thigh])
+   assert.ok(j.quaternion.angleTo(identity)<.002,key+' unlocked '+j.name)
  }
  const run=choreography(scene,timeline,animations)
- for(const [first,last,minimum] of [[0,48,115],[1076,1145,90]]){
+ for(const [first,last,minimum] of [[0,48,115],[1076,1231,90]]){
   for(const limb of limbs)limb.peaks[0]=0
   for(let f=first;f<=last;f+=.25){
    const shot=reel.at(f/24)
@@ -158,7 +205,8 @@ function socket({key,find,ape}){
 for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],['enamelAsset','enamelPose']]){
  const actor=await load(key),poser=await load(poseKey)
  const {ape,find,glove,suit,sample}=actor
- assert.equal(actor.hash,poser.hash,key+' movie and poser use different suit geometry')
+ assert.equal(suit.length,poser.suit.length,key+' movie and pose mesh count')
+ suit.forEach((mesh,i)=>checkCasting(key,mesh,poser.suit[i]))
  assert.ok(poser.find('Ape_elbow').userData.motion.some(m=>m.key==='elbowR'&&m.r[0]===-1))
  const hatch=find('Ape__dorsal_hatch'),head=find('Ape__head')
  const sliders=['hand','shoulder','shin','bicep','piston','fork','socket_shutter','shoulder_carriage'].flatMap(j=>['L','R'].map(s=>find('Ape__'+j+'_'+s)))
