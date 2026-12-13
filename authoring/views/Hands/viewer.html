@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hands · Zord Studio</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 2h22L15 17h9l-3 5H3L17 8H5zM8 25h18l-3 5H5z"/></svg>ZORD STUDIO</div>
+<span id="instructions">Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Right-drag to pan</span><div id="headerTools"></div></header>
+<main>
+<div id="scene" aria-label="Interactive 3D view of the selected hand"></div>
+<div id="top">
+<div class="title"><h1>Hands</h1><div id="count"></div></div>
+<nav id="camera" aria-label="Model tools" class="float">
+<button id="compare" title="Compare with master hand" aria-label="Compare with master hand" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4H3v16h6M15 4h6v16h-6M12 2v20"/></svg><span>Compare</span></button>
+<div id="tools">
+<button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+</div>
+</nav>
+</div>
+<div id="loading" role="status"><span></span><button id="retry" hidden>Reload</button></div>
+<nav id="angles" class="float" aria-label="Camera views">
+<button data-angle="hero" aria-pressed="true" title="Three-quarter view">3/4</button><button data-angle="front">Palm</button><button data-angle="side">Side</button><button data-angle="back">Back</button><button id="ring" data-angle="ring" title="Inspect gold ring" hidden>Ring</button>
+<hr>
+<button id="spin" aria-label="Turntable" title="Turntable" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 6a9 9 0 1 0 1 10M19 2v5h-5"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg></button>
+<button id="fit" aria-label="Fit model" title="Fit model (F)"><svg viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4m5-8h8v8H8z"/></svg></button>
+</nav>
+<div id="captions" hidden aria-hidden="true"><span id="selectedCaption"></span><span>Master</span></div>
+</main>
+<aside aria-label="Hand controls">
+<div id="content">
+<div id="selection"><select aria-label="Select variant" id="variant"></select><nav id="sides" aria-label="Select hand"><button data-side="L">Left</button><button data-side="R">Right</button></nav></div>
+<nav id="variants" aria-label="Hand variants"></nav>
+<div id="poseHeading"><h2>Pose</h2><span id="current"></span></div>
+<nav id="poses" aria-label="Pose presets"></nav>
+<div id="extras" hidden>
+<div id="redPanel" hidden><button id="split">Split hand</button><div class="field"><output for="percent"></output><input id="percent" aria-label="Separation" type="range" min="0" max="100"></div></div>
+<label id="coverPanel" hidden><input type="checkbox" checked id="cover"> Show back cover</label>
+</div>
+<h2 id="controlHead">Joint controls</h2>
+<nav id="groups" aria-label="Parts"></nav>
+<div id="sliders"></div>
+</div>
+<div id="actions">
+<button id="undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 4 4 9l5 5m-5-5h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+<button id="rest" title="Reset to open hand">Reset</button>
+</div>
+</aside>
+<script id="thumbs" type="application/json">__THUMBS__</script>
+<script id="index" type="application/json">__INDEX__</script>
+<script id="data" type="application/octet-stream">__DATA__</script>
+<script>__BUNDLE__</script>
+</body>
+</html>

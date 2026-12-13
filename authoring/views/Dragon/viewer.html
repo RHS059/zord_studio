@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dragonzord · Zord Studio</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 2h22L15 17h9l-3 5H3L17 8H5zM8 25h18l-3 5H5z"/></svg>ZORD STUDIO</div>
+<span id="instructions">Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Right-drag to pan</span><div id="headerTools"></div></header>
+<main>
+<div id="scene" aria-label="Interactive 3D view of Dragonzord"></div>
+<div id="top">
+<div class="title"><h1>Dragonzord</h1><div id="count"></div></div>
+<nav id="camera" aria-label="Model tools" class="float">
+<button id="jaw" title="Inspect the battle face on the lower jaw" aria-pressed="false">Jaw</button>
+<button id="focus" title="Inspect head" aria-label="Inspect head" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5M7 10.5h7m-3.5-3.5v7"/></svg><span>Head</span></button>
+<div id="tools">
+<button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+</div>
+</nav>
+</div>
+<div id="loading" role="status"><span></span><button id="retry" hidden>Reload</button></div>
+<nav id="angles" class="float" aria-label="Camera views">
+<button data-angle="hero" aria-pressed="true" title="Three-quarter view">3/4</button><button data-angle="front">Front</button><button data-angle="side">Side</button><button data-angle="back">Back</button><button data-angle="top">Top</button>
+<hr>
+<button id="spin" aria-label="Turntable" title="Turntable" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 6a9 9 0 1 0 1 10M19 2v5h-5"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg></button>
+<button id="fit" aria-label="Fit model" title="Fit model (F)"><svg viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4m5-8h8v8H8z"/></svg></button>
+</nav>
+<section id="player" hidden aria-label="Transformation playback">
+<button id="play" title="Play (Space)" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg><span>Play</span></button>
+<button id="reverse" aria-label="Reverse" title="Reverse direction" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m11 5-8 7 8 7zm10 0-8 7 8 7z" fill="currentColor" stroke="none"/></svg></button>
+<div id="track"><div id="marks"></div><input type="range" id="scrub" min="0" max="10000" value="0" step="1" aria-label="Transformation time"></div>
+<span id="time"><b>0.0</b> / 10 s</span>
+<button id="speed" title="Playback speed">1×</button>
+</section>
+</main>
+<aside aria-label="Model controls">
+<nav id="modes" aria-label="Workspace">
+<button data-mode="pose" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.3"/><path d="M4 6l5 3h6l5-3M12 9v6m-5 7 5-7 5 7"/></svg>Pose</button>
+<button data-mode="transform" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>Transform</button>
+</nav>
+<div id="posePanel">
+<nav id="presets" aria-label="Pose presets"></nav>
+<nav id="groups" aria-label="Body areas"></nav>
+<div id="sides" hidden>
+<nav aria-label="Side"><button data-side="L">Left</button><button data-side="R" aria-pressed="true">Right</button></nav>
+<button id="link" title="Mirror changes on both sides" aria-label="Mirror changes on both sides" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 6l-6 12h6zm8 0 6 12h-6z"/></svg>Mirror</button>
+</div>
+<div id="sliders" tabindex="0" aria-label="Pose adjustments"></div>
+<div id="actions">
+<button id="undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 4 4 9l5 5m-5-5h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+<button id="rest" title="Reset to standing pose">Reset</button>
+</div>
+</div>
+<div id="transformPanel" hidden>
+<nav id="forms" aria-label="Combinations"></nav>
+<p id="placeholderNote">Colored blocks stand in for the Dinozords.</p>
+<h2>Sequence</h2>
+<div id="stages"></div>
+<div id="stepTools"><button id="prev" title="Previous frame (←)" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M7 5v14m11-13-7 6 7 6z"/></svg></button><span id="frame"></span><button id="next" title="Next frame (→)" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M17 5v14M6 6l7 6-7 6z"/></svg></button></div>
+</div>
+</aside>
+<script id="thumbs" type="application/json">__THUMBS__</script>
+<script id="index" type="application/json">__INDEX__</script>
+<script id="data" type="application/octet-stream">__DATA__</script>
+<script>__BUNDLE__</script>
+</body>
+</html>

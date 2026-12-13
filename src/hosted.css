@@ -1,0 +1,14 @@
+#loading{background:radial-gradient(ellipse at 50% 44%,#fff 0%,#edf1f4 70%,#e2e7eb 100%);align-content:center;justify-content:center;gap:16px;color:var(--k)}
+#loading .mark{margin:auto;width:48px;height:48px}
+#loading progress{height:5px;width:min(216px,70vw);appearance:none;border:none;background:#d0d7dc;border-radius:5px;overflow:hidden;accent-color:#ffbf08}
+#loading progress::-webkit-progress-bar{background:#d0d7dc}
+#loading progress::-webkit-progress-value{background:#ffbf08;transition:width .17s}
+#loading progress::-moz-progress-bar{background:#ffbf08}
+#loading button,#update #refresh{border-radius:4px;min-height:34px;background:#ffcd27;color:#171b20;padding:6px 12px;font-weight:650}
+#loading button:hover,#update #refresh:hover{background:#ffdc69}
+#update{display:flex;align-items:center;gap:12px;position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#191d22;color:#fff;padding:10px 12px 10px 16px;max-width:calc(100% - 24px);width:max-content;font-size:14px;z-index:100;border-radius:6px;box-shadow:0px 5px 18px #191d2240}
+#update #later{min-height:34px;color:#fff;padding:6px}
+#update #later:hover{background:#383f47}
+body.cinematic #update,body.film #update{display:none}
+#fetchText{font-size:1rem;font-weight:600}
+@media(max-width:440px){#update{gap:7px}}
