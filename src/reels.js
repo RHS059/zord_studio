@@ -45,7 +45,7 @@ async function cast(key){
 
 export function filmLibrary(original){
  const entries={ninja:original,falcon:falconCut(original),
-  mastodon:mastodonCut(original,'arms'),'mastodon-cannons':mastodonCut(original,'cannons'),
+  mastodon:mastodonCut(original,'arms'),'mastodon-g':mastodonCut(original,'arms'),'mastodon-cannons':mastodonCut(original,'cannons'),
   thunder:thunderFilm,tiger:tigerFilm,'mega-tiger':megaTigerFilm}
  // Keep the individual productions independent. A finish change retrieves
  // a prepared cast and evaluates it at the existing music clock position.
@@ -77,7 +77,7 @@ export function filmLibrary(original){
 }
 
 export function filmRoute(hash){
- return /^#(?:watch|film)-(mastodon-cannons|mastodon|mega-tiger|tiger|thunder|falcon|ninja)(?:-(?:modern|classic|enamel))?$/.exec(hash)?.[1]??'ninja'
+ return /^#(?:watch|film)-(mastodon-cannons|mastodon-g|mastodon|mega-tiger|tiger|thunder|falcon|ninja)(?:-(?:modern|classic|enamel))?$/.exec(hash)?.[1]??'ninja'
 }
 export function frameCamera(camera,shot){
  camera.position.copy(shot.position)

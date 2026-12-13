@@ -55,7 +55,7 @@
  }
  function highlight(n){
   chosen=n
-  if(!external(n))document.querySelector('header h1').textContent=n==='falcon'?'Falconzord':family(n)==='mastodon'?'Mastodon':'Ninja Megazord'
+  if(!external(n))document.querySelector('header h1').textContent=n==='falcon'?'Falconzord':family(n)==='mastodon'?(window.mastodonVariant==='mastodon-g'?'Mastodon-G':'Mastodon'):'Ninja Megazord'
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.zord===family(n)))
  }
  function overlay(show){
@@ -176,7 +176,7 @@
  }
  $('startFilm').onclick=()=>{
   const current=family(chosen)
-  if(current==='mastodon')return openScreening(chosen.endsWith('cannons')?'mastodon-cannons':'mastodon',true)
+  if(current==='mastodon')return openScreening(chosen.endsWith('cannons')?'mastodon-cannons':window.mastodonVariant==='mastodon-g'?'mastodon-g':'mastodon',true)
   const name=chosen==='mega-tiger'?chosen:['tiger','thunder','falcon'].includes(current)?current:'ninja'
   openScreening(name,true)
  }
@@ -198,7 +198,7 @@
  window.addEventListener('hashchange',()=>{
   const n=location.hash.slice(1)
   if(/^watch(?:-|$)/.test(n)){
-   const id=/^watch-(mastodon-cannons|mastodon|mega-tiger|thunder|tiger|falcon)/.exec(n)?.[1]
+   const id=/^watch-(mastodon-cannons|mastodon-g|mastodon|mega-tiger|thunder|tiger|falcon)/.exec(n)?.[1]
    openScreening(id||'ninja',false)
   }else if(nativeInspections.includes(n)||n==='assembly')activate('ninja',true)
   else if(external(n)||family(n)==='mastodon'||n==='ninja'||n==='falcon')activate(n,true)

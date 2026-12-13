@@ -6,7 +6,7 @@
 ;(()=>{
  function publicRoute(){
   const [route,query]=location.hash.split(/\?(.*)/)
-  if(!/^#watch(?:-ninja|-falcon|-thunder|-tiger|-mega-tiger|-mastodon|-mastodon-cannons)?(?:-classic|-modern|-enamel)?$/.test(route))return ''
+  if(!/^#watch(?:-ninja|-falcon|-thunder|-tiger|-mega-tiger|-mastodon-g|-mastodon-cannons|-mastodon)?(?:-classic|-modern|-enamel)?$/.test(route))return ''
   return new URLSearchParams(query).has('public')||new URLSearchParams(location.search).has('public')?route:''
  }
  const root=document.documentElement
@@ -558,7 +558,14 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
  #apeJoints label,#apeJoints output{font-size:10px}
 }
 /* The same mastodon moves between the turntable, the joined pose and the two films. */
-#mastDeck,body:not(.atMastodon) :is(#mastSolo,#mastJoined),.atMastodon :is(nav,#transformMode,#poseMode,#dockFalcon){display:none}
+#mastDeck,body:not(.atMastodon) :is(#mastSolo,#mastJoined,#mastVariantPicker),.atMastodon :is(nav,#transformMode,#poseMode,#dockFalcon){display:none}
+#mastVariantPicker{position:relative;display:flex;align-items:center;background:#fff;border:1px solid #ccd1d5;border-radius:4px;margin-left:2px}
+#mastVariantPicker:hover{background:#f4f6f8}
+#mastVariantPicker select{cursor:pointer;font:630 13px/16px Inter,sans-serif;padding:7px 28px 7px 11px;color:var(--k);background:transparent;border:0;appearance:none}
+#mastVariantPicker select:focus-visible{outline:3px solid #1454c3;outline-offset:2px;border-radius:4px}
+#mastVariantPicker svg{position:absolute;pointer-events:none;right:7px;width:14px;height:14px;stroke:var(--k);stroke-width:2}
+@media(max-width:1130px){#mastVariantPicker select{font-size:12px;padding:6px 22px 6px 8px}}
+@media(max-width:830px) and (orientation:portrait),(max-width:545px){#mastVariantPicker select{font-size:clamp(9px,2.6vw,12px);padding:6px 18px 6px 5px}#mastVariantPicker svg{right:4px;width:11px;height:11px}}
 .atMastodon #mastDeck{display:flex;position:absolute;z-index:2;left:20px;top:50%;transform:translateY(-50%);width:148px}
 #mastDeck button{height:48px;padding:0 10px;justify-content:flex-start;font-weight:650;gap:10px}
 #mastDeck svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
@@ -614,6 +621,10 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 <div id="switch" role="group" aria-label="Viewer mode" hidden>
 <button id="mastSolo" aria-pressed="true">Solo</button>
 <button id="mastJoined" aria-pressed="false">With Ninja</button>
+<label id="mastVariantPicker" title="Choose Mastodon model variant"><select id="mastVariant" aria-label="Mastodon model variant">
+<option value="mastodon">Mastodon</option>
+<option value="mastodon-g">Mastodon-G</option>
+</select><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg></label>
 <button id="transformMode" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg><span class="transformText">Transform</span><span class="assemblyText">Assembly</span></button>
 <button id="poseMode" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M4 6l5 3h6l5-3m-8 3v5m-5 7 5-7 5 7"/></svg>Pose</button>
 </div>
@@ -632,6 +643,7 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 <option value="ninja">Ninja Megazord</option>
 <option value="falcon">Ninja + Falcon</option>
 <option value="mastodon">Ninja + Mastodon Arms</option>
+<option value="mastodon-g">Ninja + Mastodon-G Arms</option>
 <option value="mastodon-cannons">Ninja + Mastodon Cannons</option>
 <option value="thunder">Thunder Megazord</option>
 <option value="tiger">White Tigerzord</option>

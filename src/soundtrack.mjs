@@ -5,7 +5,7 @@ import {mastodonCues,mastodonRate,mastodonSounds} from './mastodon-cues.mjs'
 // changes touch only the two drum gains, including during an active effect.
 export function soundtrack(audio,duration,blocked,position,device,cues,samples){
  const variants=mastodonCues(cues.ninja||[])
- const tracks={...cues,...variants}
+ const tracks={...cues,...variants,'mastodon-g':variants.mastodon}
  let generated
  function prepareVoices(){
   const bank={}
@@ -137,7 +137,7 @@ export function soundtrack(audio,duration,blocked,position,device,cues,samples){
    const ready=preload()
    await Promise.all([ready,ctx?.resume()])
    if(request!==token)return
-   if(variants[film]&&!generated)generated=prepareVoices()
+   if((variants[film]||film==='mastodon-g')&&!generated)generated=prepareVoices()
    const offset=Math.max(origin,Math.min(duration,Math.max(seconds,position())))
    if(offset>=duration)return
    const when=ctx.currentTime+.018

@@ -4,6 +4,7 @@ import {installBearCollars,updateBearCollars} from './bear-collars.js'
 import {filmLibrary,filmRoute,frameCamera} from './reels.js'
 import {installBearFace} from './bear-face.js'
 import {createMastodon} from './mastodon.js'
+import {createMastodonG} from './mastodon-g.js'
 import {mastodonStage} from './mastodon-film.js'
 import {mastodonOrbit} from './mastodon-camera.js'
 import {stages as mastodonStops} from './mastodon-timing.mjs'
@@ -448,18 +449,20 @@ async function boot(){
   root.visible=false
   scene.add(root)
  }
- // One physical rig per finish. Transfer it between the workbench and
- // either Ninja cut so scrubbing never creates a second set of parts.
- function mastodonRig(){
-  const entry=editions[edition]
-  if(!entry.mastodon){
-   const rig=createMastodon(edition,renderer)
+ // One physical rig per finish and variant. Transfer it between the workbench
+ // and Ninja cuts so scrubbing never creates a second set of parts.
+ let mastVariant='mastodon'
+ window.mastodonVariant=mastVariant
+ function mastodonRig(variant=mastVariant){
+  const entry=editions[edition],key=variant==='mastodon-g'?'mastodonG':'mastodon'
+  if(!entry[key]){
+   const rig=(variant==='mastodon-g'?createMastodonG:createMastodon)(edition,renderer)
    rig.root.name='Mastodon'
    prepare(rig.root)
    rig.root.removeFromParent()
-   entry.mastodon=rig
+   entry[key]=rig
   }
-  return entry.mastodon
+  return entry[key]
  }
  function loadAnimation(entry){
   if(entry.assembly)return Promise.resolve()
@@ -763,8 +766,9 @@ async function boot(){
  function transport(){
   const label=cinematic?(playing?'Pause':progress>=.99999?'Replay':progress===0?'Play':'Resume'):'Play film'
   const variant=mast&&(mast.mode==='arms'?'Arms':'Cannons')
+  const name=mast?.variant==='mastodon-g'?'Mastodon-G':'Mastodon'
   $('playLabel').textContent=variant?variant+' film':label
-  $('go').setAttribute('aria-label',variant?'Play Ninja + Mastodon '+variant:label)
+  $('go').setAttribute('aria-label',variant?'Play Ninja + '+name+' '+variant:label)
   const pause='M5 4h5v16H5zm9 0h5v16h-5z',play='M6 3v18l15-9z'
   $('go').querySelector('path').setAttribute('d',cinematic&&playing?pause:play)
   $('studioPlay').querySelector('path').setAttribute('d',!cinematic&&playing?pause:play)
@@ -827,8 +831,8 @@ async function boot(){
    return
   }
   if(!choreographers.has(model))choreographers.set(model,choreography(model,cutList,actions.map(a=>a.getClip())))
-  if(filmId==='mastodon'||filmId==='mastodon-cannons'){
-   const rig=mastodonRig()
+  if(filmId==='mastodon'||filmId==='mastodon-g'||filmId==='mastodon-cannons'){
+   const rig=mastodonRig(filmId==='mastodon-g'?'mastodon-g':'mastodon')
    rig.root.visible=true
    finale=mastodonStage({model,rig})
   }else if(filmId==='falcon'){
@@ -838,7 +842,7 @@ async function boot(){
  }
  function leaveTake(){
   finale?.(null,camera.aspect)
-  if(filmId==='mastodon'||filmId==='mastodon-cannons')mastodonRig().root.removeFromParent()
+  if(filmId==='mastodon'||filmId==='mastodon-g'||filmId==='mastodon-cannons')mastodonRig(filmId==='mastodon-g'?'mastodon-g':'mastodon').root.removeFromParent()
   finale=null
   if(production)production.root.removeFromParent()
   else choreographers.get(model)?.(null,0)
@@ -1094,9 +1098,10 @@ async function boot(){
   bird.select(null)
   selected=0
   dockButton.hidden=true
-  const rig=mastodonRig(),joined=view.startsWith('ninja-')
+  const rig=mastodonRig(mastVariant),joined=view.startsWith('ninja-')
   const mode=view.endsWith('cannons')?'cannons':'arms'
-  mast={rig,mode,joined,root:joined?model:rig.root,id:mode==='arms'?'mastodon':'mastodon-cannons'}
+  const filmKey=mode==='arms'?(mastVariant==='mastodon-g'?'mastodon-g':'mastodon'):'mastodon-cannons'
+  mast={rig,mode,joined,variant:mastVariant,root:joined?model:rig.root,id:filmKey}
   model.visible=joined
   rig.root.visible=true
   if(joined){
@@ -1108,6 +1113,9 @@ async function boot(){
   document.body.classList.toggle('mastJoined',joined)
   $('mastSolo').setAttribute('aria-pressed',String(!joined))
   $('mastJoined').setAttribute('aria-pressed',String(joined))
+  const picker=$('mastVariant')
+  if(picker)picker.value=mastVariant
+  document.querySelector('header h1').textContent=mastVariant==='mastodon-g'?'Mastodon-G':'Mastodon'
   sizeStage()
   buildChapters()
   seek(t??(view==='mastodon'?0:1),true)
@@ -1117,6 +1125,15 @@ async function boot(){
  $('mastCannons').onclick=()=>openModel(mast?.joined?'ninja-cannons':'mastodon-cannons')
  $('mastSolo').onclick=()=>{if(mast?.joined)openModel('mastodon-'+mast.mode)}
  $('mastJoined').onclick=()=>{if(mast&&!mast.joined)openModel('ninja-'+mast.mode)}
+ if($('mastVariant'))$('mastVariant').onchange=()=>{
+  if(busy)return
+  mastVariant=$('mastVariant').value==='mastodon-g'?'mastodon-g':'mastodon'
+  window.mastodonVariant=mastVariant
+  if(mast){
+   const view=window.mastodonView||(mast.joined?'ninja-':'mastodon-')+mast.mode
+   selectMastodon(view,progress)
+  }
+ }
  $('mastCurl').oninput=()=>{
   if(!mast||busy)return
   toggle(false)
@@ -1530,8 +1547,12 @@ async function boot(){
  else if(filming)await screen(filmRoute(location.hash),false)
  else{
   environment(true)
-  if(location.hash.startsWith('#watch-mastodon'))returnView=filmRoute(location.hash)==='mastodon'?'ninja-arms':'ninja-cannons'
-  if(/^#watch(?:-ninja|-falcon|-thunder|-tiger|-mega-tiger|-mastodon|-mastodon-cannons)?(?:-classic|-modern|-enamel)?$/.test(location.hash))await screen(filmRoute(location.hash),false)
+  if(location.hash.startsWith('#watch-mastodon')){
+   const route=filmRoute(location.hash)
+   if(route==='mastodon-g'){mastVariant='mastodon-g';window.mastodonVariant='mastodon-g'}
+   returnView=route==='mastodon-cannons'?'ninja-cannons':'ninja-arms'
+  }
+  if(/^#watch(?:-ninja|-falcon|-thunder|-tiger|-mega-tiger|-mastodon-g|-mastodon-cannons|-mastodon)?(?:-classic|-modern|-enamel)?$/.test(location.hash))await screen(filmRoute(location.hash),false)
   else if(mastodonViews.includes(location.hash.slice(1)))window.openMastodon(location.hash.slice(1))
   else if(armViews.includes(location.hash))await inspectArm(location.hash)
   else if(location.hash==='#falcon')openModel(falconIndex,true)
