@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ninja Viewer · Zord Studio</title>
-<meta name="description" content="Explore Ninja, Falcon, Mastodon, Thunder, White Tiger and Dragonzord in 3D and compare their articulated hands. Watch the Ninja, Falcon, Thunder and Tiger transformations with the Five Into One score.">
+<meta name="description" content="Explore Ninja, Falcon, Mastodon, Thunder, White Tiger and Dragonzord in 3D and inspect articulated hands and the master bipedal hip. Watch the Ninja, Falcon, Thunder and Tiger transformations with the Five Into One score.">
 <meta name="revision" content="__REVISION__">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <style>
@@ -425,9 +425,10 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 @media(max-width:585px){#familyBar button{font-size:12px;padding:0 4px}}
 @media(max-width:572px){
  body{--familyHeight:68px}
- #familyBar{display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr .8fr;grid-template-rows:1fr 1fr}
+ #familyBar{display:grid;grid-template-columns:1.4fr 1fr 1.22fr 1.08fr .91fr;grid-template-rows:1fr 1fr}
  #familyBar button{font-size:clamp(10px,2.96vw,13px);padding:0}
- #familyBar #startFilm{margin:0;grid-area:1/5/3/6;flex-direction:column;gap:5px}
+ #familyBar #startFilm{margin:0;gap:3px}
+ #startFilm svg{width:11px;height:11px}
 }
 
 /* END FAMILY SHELL */
@@ -563,6 +564,7 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 <button data-zord="tiger" aria-pressed="false">Tiger</button>
 <button data-zord="dragonzord" aria-pressed="false">Dragonzord</button>
 <button data-zord="hands" aria-pressed="false">Hands</button>
+<button data-zord="hips" aria-pressed="false">Hips</button>
 <button data-zord="special" aria-pressed="false">Special</button>
 <button id="startFilm" title="Watch a transformation film" aria-label="Play transformation films"><svg viewBox="0 0 16 16"><path d="M3 1l12 7-12 7z"/></svg>Films</button>
 </div>
@@ -693,6 +695,7 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 <script type="application/octet-stream" id="studioBundle" data-url="./__STUDIO_FILE__"></script>
 <script type="application/octet-stream" id="dragonzordBundle" data-url="./__DRAGONZORD_FILE__"></script>
 <script type="application/octet-stream" id="specialBundle" data-url="./__SPECIAL_FILE__"></script>
+<script type="application/octet-stream" id="hipsBundle" data-url="./__HIPS_FILE__"></script>
 <script type="application/octet-stream" id="handsBundle" data-url="./__HANDS_FILE__"></script>
 <script src="./__APP__"></script>
 </html>

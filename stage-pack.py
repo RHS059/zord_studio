@@ -28,7 +28,7 @@ def pack(viewer, path, expected):
 
 if __name__=='__main__':
     parser=ArgumentParser(description=__doc__)
-    parser.add_argument('viewer',choices=['studio','dragonzord','hands','special'])
+    parser.add_argument('viewer',choices=['studio','dragonzord','hands','hips','special'])
     parser.add_argument('file',type=Path)
     parser.add_argument('sha256')
     args=parser.parse_args()

@@ -4,7 +4,32 @@ These inputs stay outside the public site. Only dist is published. Keep generate
 
 ## Viewers
 
-From the repository root, run `python3 authoring/views/rebuild.py` to compare all four views byte for byte with their currently packaged versions. It reuses the scene data already present in dist and the root's pinned npm dependencies. Run with `--view special --out /tmp/view-test` for a private preview. After testing, pass the printed digest and preview path to `stage-pack.py`. Rebuild the main page and repeat the comparison before publishing.
+From the repository root, run `python3 authoring/views/rebuild.py` to compare all views byte for byte with their currently packaged versions. It reuses the scene data already present in dist and the root's pinned npm dependencies. Run with `--view special --out /tmp/view-test` for a private preview. After testing, pass the printed digest and preview path to `stage-pack.py`. Rebuild the main page and repeat the comparison before publishing.
+
+## Master bipedal hip
+
+Open [Hips](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#hips) for the standalone joint. In the diagram, the red bridge stays fixed. Each blue carrier swings about X, the green hinge lifts the purple housing about local Y, and the thigh peg turns about local Z beneath the housing.
+
+From the repository root, build the editable Eevee scene and a neutral GLB with Blender 4.3.2.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P authoring/models/Ninja/Source/build_master_hip.py -- /tmp/Master-Bipedal-Hip.blend
+```
+
+Select **Hip** in Blender and open **Object Properties → Custom Properties**. Turn on **Diagram** for the color key. Use `X.L`, `Y.L` and `Z.L` for the left side and the matching `.R` controls for the right. Angles are in degrees. The left hinge travels from −95° to +15° and the right from −15° to +95°. Both X and Z allow a full turn.
+
+For another rig, call `root, joints = master_hip.assembly(parent=None, scale=1.0)` from [master_hip.py](models/Ninja/Source/master_hip.py). Parent the thighs to `joints['Z.L']` and `joints['Z.R']` so they inherit all three movements. The left side is at positive X. The pivot centers are 28 units apart before scaling. The standalone scene uses 1 mm per unit.
+
+After changing the geometry, update the Eevee previews in [thumbnails.json](views/Hips/thumbnails.json) for browsers without WebGL 2. Rebuild and inspect the interactive preview. Replace `EXPECTED_SHA256` with the digest printed by the first command.
+
+```sh
+python3 authoring/views/rebuild.py --view hips --hip-model /tmp/Master-Bipedal-Hip.glb --out /tmp/view-test
+python3 stage-pack.py hips /tmp/view-test/Hips.html EXPECTED_SHA256
+node build.mjs
+node src/test-hips.mjs
+python3 authoring/views/rebuild.py --view hips
+node check.mjs
+```
 
 ## Master elbow
 

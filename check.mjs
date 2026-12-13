@@ -221,14 +221,14 @@ function verifyFirebird(root,edition,label){
  if(!birdInventory.has(edition))birdInventory.set(edition,inventory)
  assert.deepEqual(inventory,birdInventory.get(edition),label+' inconsistent Firebird donor')
 }
-for(const name of ['studio','dragonzord','hands','special']){
+for(const name of ['studio','dragonzord','hands','hips','special']){
  const url=page.match(new RegExp('id="'+name+'Bundle" data-url="([^"]+)"'))[1]
  for(const path of url.trim().split(/\s+/))shipped.add(path.replace(/^\.\//,''))
  const source={dataset:{url}}
  const html=await runInNewContext(reader+';readStudio(source)', {source,fetch:stub.fetch,Blob,Response,Uint8Array,DecompressionStream,TextDecoder,atob})
  safeViewer(name,html)
  for(const item of ['Switch to studio background','Downtown avenue','Storm ceiling'])
-  assert.equal(html.includes(item),name!=='hands',name+' backdrop '+item)
+  assert.equal(html.includes(item),!['hands','hips'].includes(name),name+' backdrop '+item)
  if(name==='special'){
   assert.equal(routes.bundle(name),name)
   assert(page.includes('data-zord="special"'))
@@ -255,6 +255,9 @@ for(const name of ['studio','dragonzord','hands','special']){
   manifest=payload[0];ranges=payload[1]
   if(name==='special'){
    for(const kind of ['Dragon','Falcon','MegaTiger','Thunder','Tiger'])assert(manifest[kind]?.length>0)
+  }else if(name==='hips'){
+   assert.deepEqual(Object.keys(manifest),['Master'])
+   assert(manifest.Master.length>0)
   }else if(name==='hands'){
    for(const side of ['L','R'])for(const kind of ['Master','RedWarrior','ThunderLion','Ninja','Mastodon','Dragonzord'])assert(manifest[kind+'-'+side]?.length>0)
   }else{

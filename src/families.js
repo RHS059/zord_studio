@@ -30,7 +30,7 @@
  ])
  const family=n=>dragonViews.has(n)?'thunder':otherViews.get(n)?.[0]||n
  function bundle(n){
-  if(['dragonzord','hands','special'].includes(family(n)))return family(n)
+  if(['dragonzord','hands','hips','special'].includes(family(n)))return family(n)
   return family(n)==='thunder'||family(n)==='tiger'?'studio':null
  }
  const external=n=>!!bundle(n)
@@ -39,6 +39,7 @@
   studio:{title:'Thunder and White Tiger model viewer'},
   dragonzord:{title:'Dragonzord model viewer'},
   special:{title:'Special combinations viewer'},
+  hips:{title:'Master bipedal hip workbench'},
   hands:{title:'Articulated hands workbench'}
  }
  // A tab change keeps the other model's unsaved pose in its own window.
@@ -104,7 +105,7 @@
  })
  async function mount(){
   const key=bundle(chosen),stage=stages[key]
-  status.textContent='Loading '+(dragonViews.get(chosen)||otherViews.get(chosen)?.[1]||{tiger:'White Tigerzord',thunder:'Thunder Megazord',dragonzord:'Dragonzord',hands:'Hands',special:'Special combinations'}[chosen])+'…'
+  status.textContent='Loading '+(dragonViews.get(chosen)||otherViews.get(chosen)?.[1]||{tiger:'White Tigerzord',thunder:'Thunder Megazord',dragonzord:'Dragonzord',hands:'Hands',hips:'Master bipedal hip',special:'Special combinations'}[chosen])+'…'
   status.hidden=!!stage.ready
   if(stage.frame){send();return}
   if(stage.opening)return

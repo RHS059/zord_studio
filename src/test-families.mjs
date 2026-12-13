@@ -5,7 +5,7 @@ import {gzipSync} from 'node:zlib'
 import {setTimeout as delay} from 'node:timers/promises'
 const code=readFileSync('src/families.js','utf8')
 const tabs=[...readFileSync('src/template.html','utf8').matchAll(/<button data-zord="([a-z-]+)"/g)].map(x=>x[1])
-assert.deepEqual(tabs,['ninja','falcon','mastodon','thunder','tiger','dragonzord','hands','special'])
+assert.deepEqual(tabs,['ninja','falcon','mastodon','thunder','tiger','dragonzord','hands','hips','special'])
 function create(hash='',slow='',ready=true){
  const deferred=[],calls=[]
  const events={},requests=[],location={hash:'#'+hash},classes=new Set(),frames=[]
@@ -15,7 +15,7 @@ function create(hash='',slow='',ready=true){
  const ids={
   poseMode:{disabled:false},go:{dataset:{},click(){}},
   familyBar:{querySelectorAll:()=>buttons},familyStudio:{prepend:f=>frames.push(f)},familyStatus:{},startFilm:{},
-  specialBundle:{dataset:{url:'special'}},dragonzordBundle:{dataset:{url:'dragonzord'}},handsBundle:{dataset:{url:'hands'}},studioBundle:{dataset:{url:'studio'}},studioPlay:controls,orbit:controls
+  hipsBundle:{dataset:{url:'hips'}},specialBundle:{dataset:{url:'special'}},dragonzordBundle:{dataset:{url:'dragonzord'}},handsBundle:{dataset:{url:'hands'}},studioBundle:{dataset:{url:'studio'}},studioPlay:controls,orbit:controls
  }
  const document={
   body:{classList:{toggle:(key,on)=>on?classes.add(key):classes.delete(key),contains:key=>classes.has(key)}},
@@ -90,6 +90,20 @@ c.jump('dragonzord');assert(st.hidden&&!dz.hidden);assert.equal(dz.contentWindow
 c.ack(st,'thunder','warrior-profile');assert.equal(c.location.hash,'#dragonzord')
 c.click('falcon');assert(!c.classes.has('usingStudio'));assert(dz.hidden&&st.hidden)
 c.click('dragonzord');assert.equal(c.frames.length,2);assert.deepEqual(c.requests,['dragonzord','studio'])
+const hip=create('hips'),workbench=await hip.wait(0)
+assert.deepEqual(hip.requests,['hips'])
+assert.deepEqual(hip.active(),['hips'])
+assert.equal(workbench.name,'hips')
+hip.ack(workbench,'hips')
+assert(hip.status.hidden)
+hip.click('hands')
+assert(workbench.hidden)
+assert.equal(workbench.contentWindow.messages.at(-1).visible,false)
+hip.click('hips')
+assert.equal(hip.location.hash,'#hips')
+assert(!workbench.hidden)
+assert.equal(workbench.contentWindow.messages.at(-1).visible,true)
+assert.deepEqual(hip.requests,['hips','hands'])
 const h=create('hands'),hand=await h.wait(0)
 assert.deepEqual(h.requests,['hands']);assert.equal(hand.name,'hands');assert.equal(hand.srcdoc,'<html>hands</html>')
 h.ack(hand,'hands');assert(h.status.hidden);assert.deepEqual(h.active(),['hands'])
@@ -109,10 +123,10 @@ await delay(70)
 assert.equal(d.frames.length,1);assert.equal(d.frames[0].name,'tiger');assert.deepEqual(d.active(),['tiger'])
 console.log('Passed lazy route, navigation, iframe reuse, stale message and delayed-load checks.')
 
-for(const current of ['ninja','falcon','thunder','tiger','mega-tiger','warrior-stance','dragon-flight','special']){
+for(const current of ['ninja','falcon','thunder','tiger','mega-tiger','warrior-stance','dragon-flight','special','hips']){
  const sample=create(current)
  const trigger=sample.start()
- assert.equal(trigger.screening,current==='special'?'ninja':['warrior-stance','dragon-flight'].includes(current)?'thunder':current)
+ assert.equal(trigger.screening,['special','hips'].includes(current)?'ninja':['warrior-stance','dragon-flight'].includes(current)?'thunder':current)
  assert.equal(trigger.origin,current)
  assert.equal(trigger.autoplay,'true')
  assert(!sample.classes.has('usingStudio'))

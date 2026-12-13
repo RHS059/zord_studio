@@ -23,6 +23,7 @@ Drag to orbit, zoom to inspect a joint, and scrub the timeline in either directi
 | [Dragonzord](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#dragonzord) | Inspect how the green Dragonzord's [jaw](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#dragonzord-jaw) becomes its battle face. |
 | [Special](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#special) | Compare 13 combinations, including [Grave Zord](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#special-13), with or without Falcon. |
 | [Hands](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#hands) | Study left and right hand assemblies on a neutral workbench. |
+| [Hips](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#hips) | Pose the Master bipedal hip. Swing, lift and twist each side independently. Turn on **Diagram** to follow the pivots from the central bridge to each thigh peg. |
 
 ## Watch the films
 
@@ -44,7 +45,7 @@ To study the Mastodon fold, open the **Yoke** chapter. Watch the vertical piston
 
 ## Run locally
 
-The checked-in `dist/` includes the viewer, model packs, fonts and soundtrack. Serve the directory over HTTP so the browser can fetch each pack. Use a recent browser with WebGL 2 and Web Audio.
+The checked-in `dist/` includes the viewer, model packs, fonts and soundtrack. Serve the directory over HTTP so the browser can fetch each pack. Use a recent browser with WebGL 2 and Web Audio. If WebGL 2 is unavailable, Hips shows static Eevee previews. You can switch between gray and diagram views. Posing requires WebGL 2.
 
 ```sh
 git clone https://github.com/RHS059/zord_studio.git
@@ -68,7 +69,7 @@ node check.mjs
 
 Each compressed model or stage part stays within 11 MiB. The browser loads these parts directly. If you change the native pack layout, run `python3 models.py repack` before rebuilding.
 
-The build bundles the viewer with esbuild and writes content-hashed assets and a release marker. The checks verify packed buffers, compare the four embedded viewers byte for byte, exercise combinations and confirm that the generated page references the expected files.
+The build bundles the viewer with esbuild and writes content-hashed assets and a release marker. The checks verify packed buffers, compare the embedded viewers byte for byte, exercise combinations and confirm that the generated page references the expected files.
 
 For motion or sound changes, run the focused checks before committing an updated build.
 
@@ -81,6 +82,7 @@ node src/test-mastodon-film.mjs
 node src/test-mastodon-cues.mjs
 node src/test-ape-suit.mjs
 node src/test-ape-pose.mjs
+node src/test-hips.mjs
 node src/test-bear-face.mjs
 node src/test-dragon-bay.mjs
 node src/test-donor-parts.mjs
