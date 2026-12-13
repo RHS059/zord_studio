@@ -2,7 +2,7 @@
 ;(()=>{
  const body=document.body, $=id=>document.getElementById(id)
  const bar=$('familyBar'), layer=$('familyStudio'), status=$('familyStatus')
- if(location.hash.startsWith('#film'))return
+ if(window.publicWatch||location.hash.startsWith('#film'))return
  const buttons=[...bar.querySelectorAll('button[data-zord]')]
  const dragonViews=new Map([
   ['dragon','Red Dragon'],

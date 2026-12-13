@@ -37,7 +37,7 @@ const canvas=new Proxy({
 },{get:(o,p)=>o[p]??noop})
 class Element{
  attributes={};htmlFor={};style={setProperty:noop};dataset={};children=[];clientWidth=1600;clientHeight=900;value='';hidden=true
- classList=Object.assign(new Set(),{toggle(k,v){if(v)this.add(k);else this.delete(k)},remove(...args){for(const k of args)this.delete(k)},contains(k){return this.has(k)}})
+ classList=Object.assign(new Set(),{add(...keys){for(const key of keys)Set.prototype.add.call(this,key)},toggle(k,v){if(v)this.add(k);else this.delete(k)},remove(...args){for(const k of args)this.delete(k)},contains(k){return this.has(k)}})
  addEventListener(){}
  append(...nodes){this.children.push(...nodes)}
  appendChild(node){this.append(node)}
@@ -77,6 +77,13 @@ for(const id of ['score','studioBundle']){
 }
 const error=console.error
 console.error=(...args)=>{errors.push(...args);error(...args)}
+// The public watch gate runs in the document head before the viewer bundle.
+const publicLink=new URLSearchParams(location.hash.split('?')[1]).has('public')
+if(publicLink){
+ const head=read('src/template.html','utf8').split('id="familyBar"')[0]
+ new Function(head.match(/<script>([\s\S]*?)<\/script>/)[1])()
+ assert(document.documentElement.classList.contains('public-loading'))
+}
 new Function(bundle.outputFiles[0].text)()
 const route=location.hash
 await start()
@@ -84,6 +91,32 @@ const api=controller
 if(route.startsWith('#watch')){
  assert(api.state.cinematic)
  assert.equal(api.state.filmId,/^#watch-(mastodon-cannons|mastodon|tiger|thunder|mega-tiger|falcon)/.exec(route)?.[1]||'ninja')
+ if(publicLink){
+  assert(api.state.playing&&api.state.rendered,'public watch should render and start immediately')
+  assert(!document.documentElement.classList.contains('public-loading'))
+  assert(document.documentElement.classList.contains('public-watch'))
+  assert.equal(location.hash,route)
+  assert.equal(api.state.edition,route.includes('-classic')?'Classic':route.includes('-enamel')?'Enamel':'Modern')
+  assert(!$('sound').hidden&&!$('mixButton').hidden)
+  const muted=!!$('score').muted
+  $('sound').click()
+  assert.equal($('score').muted,!muted)
+  $('mixButton').click()
+  assert(!$('mixer').hidden)
+  const [,volume,label]=$('mixLevels').children[0].children
+  volume.value='37';volume.oninput()
+  assert.equal(label.value,'37%')
+  for(let i=0;i<2;i++)for(const handler of keyListeners)handler({key:'Escape',target:document.body,preventDefault:noop})
+  assert($('mixer').hidden&&api.state.cinematic&&api.state.playing)
+  $('go').click()
+  assert(!api.state.playing)
+  api.seek(1)
+  $('go').click()
+  assert(api.state.playing&&api.state.progress===0)
+  assert.equal(errors.length,0)
+  console.log(route,'public playback, replay, controls and audio passed')
+  process.exit(0)
+ }
  assert(!api.state.playing)
 }else if(route==='#ninja')assert(!api.state.cinematic)
 if(['#ape','#ape-arm','#blue-wolf','#wolf-arm'].includes(route)){

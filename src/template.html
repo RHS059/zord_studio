@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+// Set the first paint before parsing any Studio UI or loading the viewer.
+;(()=>{
+ function publicRoute(){
+  const [route,query]=location.hash.split(/\?(.*)/)
+  if(!/^#watch(?:-ninja|-falcon|-thunder|-tiger|-mega-tiger|-mastodon|-mastodon-cannons)?(?:-classic|-modern|-enamel)?$/.test(route))return ''
+  return new URLSearchParams(query).has('public')||new URLSearchParams(location.search).has('public')?route:''
+ }
+ const root=document.documentElement
+ window.publicWatch=publicRoute()
+ if(window.publicWatch)root.classList.add('public-watch','public-loading')
+ // A shared link opened from a running viewer needs a clean film/finish boot.
+ window.addEventListener('hashchange',e=>{
+  const next=publicRoute()
+  if(!next&&!window.publicWatch)return
+  e.stopImmediatePropagation()
+  if(next)root.classList.add('public-watch','public-loading')
+  location.reload()
+ })
+})()
+</script>
 <title>Ninja Viewer · Zord Studio</title>
 <meta name="description" content="Explore Ninja, Falcon, Mastodon, Thunder, White Tiger and Dragonzord in 3D and inspect articulated hands and the master bipedal hip. Watch the Ninja, Falcon, Thunder and Tiger transformations with the Five Into One score.">
 <meta name="revision" content="__REVISION__">
@@ -574,6 +595,7 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
  .cinematic:not(.film) #filmPicker{left:10px;top:60px}
 }
 </style>
+<div id="publicLoading" role="status">loading content</div>
 <div id="familyBar" role="navigation" aria-label="Zord family">
 <strong>ZORD STUDIO</strong>
 <button data-zord="ninja" aria-pressed="true">Ninja</button>

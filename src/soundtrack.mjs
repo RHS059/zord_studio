@@ -157,5 +157,5 @@ export function soundtrack(audio,duration,blocked,position,device,cues,samples){
  function actors(film){
   return [...new Set((tracks[film]||[]).map(c=>c.zord).filter(k=>k&&k!=='shared'))]
  }
- return {select,mute,play,pause,preload,time,unlock,level,setLevel,actors,actor}
+ return {select,mute,play,pause,preload,time,unlock,level,setLevel,actors,actor,get suspended(){return ctx?.state==='suspended'}}
 }

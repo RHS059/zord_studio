@@ -419,7 +419,7 @@ async function boot(){
   dirty=true
  }
  const editions={Classic:{asset:'asset',pose:'poseAsset',bird:'falconClassic'},Modern:{asset:'modernAsset',pose:'modernPose',bird:'falconModern'},Enamel:{asset:'enamelAsset',pose:'enamelPose',bird:'falconEnamel'}}
- let edition=['#film-classic','#watch-classic','#classic','#classic-neck','#classic-socket'].includes(location.hash)||/^#(?:watch|film)-.+-classic$/.test(location.hash)?'Classic':['#film-enamel','#watch-enamel'].includes(location.hash)||/^#(?:watch|film)-.+-enamel$/.test(location.hash)?'Enamel':'Modern',busy=false
+ let edition=['#film-classic','#watch-classic','#classic','#classic-neck','#classic-socket'].includes(location.hash.split('?')[0])||/^#(?:watch|film)-.+-classic$/.test(location.hash.split('?')[0])?'Classic':['#film-enamel','#watch-enamel'].includes(location.hash.split('?')[0])||/^#(?:watch|film)-.+-enamel$/.test(location.hash.split('?')[0])?'Enamel':'Modern',busy=false
  let model,mixer,duration,actions,groups,gloves,sequence
  const materials=new Set()
  // Share the image source between the two static UV layouts. Keep each
@@ -797,7 +797,7 @@ async function boot(){
   sound.setAttribute('aria-pressed',String(mute))
  }
  function playScore(){
-  if(!music||!playing||!cinematic)return
+  if(!music||!playing||!cinematic||(audioBlocked&&score.muted))return
   audioBlocked=false
   trackMix.play(audioStart()+reel.duration*progress,filmId,audioStart())
  }
@@ -808,7 +808,7 @@ async function boot(){
   sound.hidden=false
   sound.onclick=()=>{
    setMute(!score.muted)
-   if(audioBlocked&&!score.muted){audioBlocked=false;playScore()}
+   if(audioBlocked&&!score.muted){trackMix.unlock();playScore()}
    chrome()
   }
  }
@@ -882,12 +882,12 @@ async function boot(){
  // Finish variants are prepared before they are needed. Cold loading and
  // stale requests never reparent an active actor or restart the score.
  function prewarm(){
-  if(!music)return
+  if(!music||window.publicWatch)return
   const alternate=edition==='Modern'?rockEdition:'Modern'
   Promise.all([loadAnimation(editions[alternate]),library.prepare(filmId,alternate)]).catch(()=>{})
  }
  function syncRoute(){
-  if(filming||!cinematic)return
+  if(filming||!cinematic||window.publicWatch)return
   const suffix=filmId==='ninja'?'':'-'+filmId
   const finish=edition==='Modern'?'':'-'+edition.toLowerCase()
   try{history.replaceState(history.state,'','#watch'+suffix+finish)}catch{}
@@ -933,7 +933,19 @@ async function boot(){
     seek(0,true)
    }else movie(true)
    prewarm();syncRoute();meta()
-   if(autoplay&&!document.hidden)play()
+   if(autoplay&&window.publicWatch){
+    // Don't lose the opening when the link loads in a background tab.
+    if(document.hidden)await new Promise(resolve=>{
+     const visible=()=>{
+      if(document.hidden)return
+      document.removeEventListener('visibilitychange',visible)
+      resolve()
+     }
+     document.addEventListener('visibilitychange',visible)
+    })
+    if(trackMix.suspended){audioBlocked=true;setMute(true)}
+    play()
+   }else if(autoplay&&!document.hidden)play()
    else chrome()
   }catch(error){
    console.error(error)
@@ -941,7 +953,7 @@ async function boot(){
    filmTitle.value=filmId
    notice.textContent='This film could not load. Select it again to retry.'
    dismiss=setTimeout(()=>{notice.textContent=''},4600)
-   if(filming)throw error
+   if(filming||window.publicWatch)throw error
   }finally{
    if(request===swapRequest)filmEdition.disabled=false
   }
@@ -949,7 +961,7 @@ async function boot(){
  filmTitle.onchange=()=>{filmTitle.blur();screen(filmTitle.value,true)}
  filmTitle.onblur=()=>chrome()
  function studio(){
-  if(filming||busy)return
+  if(filming||busy||window.publicWatch)return
   toggle(false);movie(false)
   window.dispatchEvent(new CustomEvent('returnToStudio',{detail:returnView}))
   $('startFilm').focus({preventScroll:true})
@@ -1195,6 +1207,7 @@ async function boot(){
  }
  buttons.forEach((btn,i)=>btn.onclick=()=>openModel(i))
  window.addEventListener('hashchange',()=>{
+  if(window.publicWatch)return
   if(armViews.includes(location.hash))inspectArm(location.hash)
   else if(location.hash==='#falcon')window.openFalcon()
   else if(location.hash==='#ninja'||location.hash==='#assembly')window.openNinja()
@@ -1477,6 +1490,7 @@ async function boot(){
   $('enamel').onclick=()=>changeEdition('Enamel')
  }
  document.addEventListener('keydown',e=>{
+  if(window.publicWatch&&!cinematic)return
   if(cinematic){
    chrome()
    if(e.key==='Escape'&&mixPanel?.visible){e.preventDefault();mixPanel.close(true);return}
@@ -1484,7 +1498,7 @@ async function boot(){
    if(e.key==='Escape'){e.preventDefault();studio();return}
    if(e.key.toLowerCase()==='m'&&music){e.preventDefault();sound.click();return}
    if(mixPanel?.contains(e.target))return
-   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showAll(progress+(e.key==='ArrowRight'?1:-1)/reel.duration);return}
+   if(!window.publicWatch&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();showAll(progress+(e.key==='ArrowRight'?1:-1)/reel.duration);return}
    if(e.code==='Space'&&e.target!==$('leaveFilm')&&e.target!==sound&&e.target!==filmEdition){e.preventDefault();play()}
    return
   }
@@ -1512,7 +1526,8 @@ async function boot(){
  controls.addEventListener('start',()=>{rotate(false);if(!posing&&!selected)follow(false)})
  resize();new ResizeObserver(resize).observe(stage)
  select(0,1)
- if(filming)await screen(filmRoute(location.hash),false)
+ if(window.publicWatch)await screen(filmRoute(window.publicWatch),true)
+ else if(filming)await screen(filmRoute(location.hash),false)
  else{
   environment(true)
   if(location.hash.startsWith('#watch-mastodon'))returnView=filmRoute(location.hash)==='mastodon'?'ninja-arms':'ninja-cannons'
@@ -1581,10 +1596,12 @@ async function boot(){
   }
  }else tick(performance.now())
  $('loading').hidden=true
+ if(window.publicWatch)document.documentElement.classList.remove('public-loading')
 }
 watchRelease()
 boot().catch(err=>{
  console.error(err)
+ if(window.publicWatch)document.documentElement.classList.remove('public-loading')
  $('loading').hidden=false
  $('fetchProgress').hidden=true
  $('fetchText').textContent=/webgl/i.test(String(err))?'Enable WebGL 2 in your browser to view the 3D models.':'The models could not load. Check your connection and try again.'

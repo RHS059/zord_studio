@@ -12,3 +12,13 @@
 body.cinematic #update,body.film #update{display:none}
 #fetchText{font-size:1rem;font-weight:600}
 @media(max-width:440px){#update{gap:7px}}
+/* The canvas still has layout while the first frame is rendered behind the cover. */
+#publicLoading{display:none}
+html.public-watch,.public-watch body{background:#0d1118}
+.public-loading body>*{visibility:hidden}
+.public-loading #publicLoading{visibility:visible;display:grid;position:fixed;inset:0;z-index:200;place-items:center;background:#0d1118;color:#f0f3f8;font:500 16px Inter,Arial,sans-serif}
+.public-watch :is(#familyBar,#leaveFilm,#filmPicker,#filmEdition,#timeline,#pct,#update){display:none!important}
+.public-watch .cinematic footer{display:flex;justify-content:center;padding:24px 0 max(16px,env(safe-area-inset-bottom))}
+.public-watch .cinematic #mixer{top:68px;max-height:calc(100dvh - 145px)}
+.public-watch #loading{position:fixed;z-index:110;background:#0d1118;color:#f0f3f8}
+.public-watch #loading .mark{display:none}

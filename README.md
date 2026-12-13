@@ -28,7 +28,9 @@ Drag to orbit, zoom to inspect a joint, and scrub the timeline in either directi
 
 ## Watch the films
 
-Each link opens paused. Press **Space** to play, **←** or **→** to move one second, **M** to mute and **Esc** to leave the mixer or film.
+The links below open paused. Press **Space** to play, **←** or **→** to move one second, **M** to mute and **Esc** to leave the mixer or film.
+
+For a public screening, append `?public` to any film link, as in [Ninja Megazord](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#watch?public) or [Thunder Megazord](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#watch-thunder?public). The film starts as soon as it loads. Only playback, replay, audio and mute controls appear.
 
 | Film | What to watch for |
 | --- | --- |
