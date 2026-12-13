@@ -563,6 +563,9 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 #mastDeck button{height:48px;padding:0 10px;justify-content:flex-start;font-weight:650;gap:10px}
 #mastDeck svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
 #mastDeck button[aria-pressed=true] svg{color:var(--y)}
+#mastDeck #mastShield[aria-pressed=true]{background:var(--y);color:var(--k)}
+#mastDeck #mastShield svg{color:inherit}
+#mastShield[aria-pressed=false] .check{display:none}
 #mastJoint{display:grid;gap:2px;border-top:1px solid var(--line);margin:4px;padding:8px 4px 0;font:600 12px Inter}
 #mastCurl{min-width:0;width:100%;margin:0;accent-color:var(--k);height:24px;touch-action:none}
 .mastJoined footer :is(#studioPlay,#timeline,#pct){display:none}
@@ -578,6 +581,9 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
  .atMastodon #mastDeck{top:auto;bottom:8px;left:8px;right:8px;transform:none;width:auto;flex-direction:row;align-items:center}
  #mastDeck button{flex:1;min-width:0;gap:3px;font-size:11px;height:48px;flex-direction:column}
  #mastDeck svg{display:block;width:21px;height:21px}
+ #mastDeck #mastShield{flex:1.36}
+ #mastDeck:has(#mastShield:not([hidden])) #mastArms{flex:.78}
+ #mastDeck:has(#mastShield:not([hidden])) #mastCannons{flex:1.17}
  #mastJoint{border-top:0;border-left:1px solid var(--line);flex:1.3;min-width:0;margin:0 4px;padding:3px 0 0 8px}
  .mastJoined footer{display:flex}
  .atMastodon #go{gap:4px;width:auto;min-width:96px;padding-inline:7px;font-size:11px}
@@ -654,6 +660,7 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 <button id="mastAnimal" aria-pressed="true" title="Mastodon animal form"><svg viewBox="0 0 24 24"><path d="M7 6 3 4 1 7l2 8 4-1m10-8 4-2 2 3-2 8-4-1M7 5l5-2 5 2v8l-3 4v3l-2 1-2-1v-3l-3-4zM9 10h1m4 0h1m-5 3-4 6-2-3m10-3 4 6 2-3"/></svg>Animal</button>
 <button id="mastArms" aria-pressed="false" title="Mastodon replaces Ape and Wolf as the arms"><svg viewBox="0 0 24 24"><path d="M2 6l3-3 5 2-1 5H2zm20 0-3-3-5 2 1 5h7zM3 10v3h5v-3m8 0v3h5v-3M2 13h6l1 6H2zm20 0h-6l-1 6h7zM4 19v2h3v-2m10 0v2h3v-2M10 6h4"/></svg>Arms</button>
 <button id="mastCannons" aria-pressed="false" title="Twin shoulder cannons above Ape and Wolf"><svg viewBox="0 0 24 24"><path d="M2 10h7l1 9-8 2zm20 0h-7l-1 9 8 2zM4 10V3h3v7m10 0V3h3v7M4 6h3m10 0h3m-8 9h6M2 17l8-2m12 2-8-2"/></svg>Cannons</button>
+<button id="mastShield" type="button" aria-pressed="false" title="Hold the Mastodon shield in the left hand" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 5v6c0 5 5 9 9 11 4-2 9-6 9-11V5Z"/><path class="check" d="m8 11 3 3 5-6"/></svg>Hold shield</button>
 <label id="mastJoint"><span id="mastJointName">Trunk</span><input id="mastCurl" type="range" min="0" max="100" value="50"></label>
 </section>
 <aside class="panel" aria-label="Camera and display">

@@ -745,7 +745,7 @@ async function boot(){
  function buildChapters(){
   current=-2
   stages=cinematic?reel.chapters.map(([label,seconds])=>[label,seconds/reel.duration]):
-   mast?['Animal','Shield','Rear legs','Shoulders','Turn',mast.mode==='arms'?'Arms':'Cannons'].map((s,i)=>[s,mastodonStops[i]]):studioStages
+   mast?['Animal','Detach','Rear legs','Shoulders','Turn',mast.mode==='arms'?'Arms':'Cannons'].map((s,i)=>[s,mastodonStops[i]]):studioStages
   $('chapters').replaceChildren()
   stops=stages.map(([name,t],i)=>{
    const btn=document.createElement('button')
@@ -1059,12 +1059,11 @@ async function boot(){
   model.visible=true
   buildChapters()
  }
- const mastJoints={trunk:0,curl:1}
+ const mastJoints={trunk:0,curl:1,holdShield:false}
  function sampleMastodon(){
   const {rig,mode,root,joined,id,finish}=mast
   if(joined){
-   // Evaluate the actual film endpoint, including the shield and the
-   // planted stance. No duplicate geometry or alternate attachment math.
+   // Only the workbench adds the optional hand pose to the film endpoint.
    const film=library.entries[id],end=film.at(film.duration)
    stageNinja(end,null)
    finish(end,camera.aspect,mastJoints)
@@ -1079,7 +1078,9 @@ async function boot(){
   $('mastArms').setAttribute('aria-pressed',String(!animal&&mode==='arms'))
   $('mastCannons').setAttribute('aria-pressed',String(!animal&&mode==='cannons'))
   $('mastJoint').hidden=!animal&&mode!=='arms'
-  $('mastJointName').textContent=animal?'Trunk':'Grip'
+  $('mastShield').hidden=mode!=='arms'||progress<1
+  $('mastShield').setAttribute('aria-pressed',String(mastJoints.holdShield))
+  $('mastJointName').textContent=animal?'Trunk':mastJoints.holdShield?'Right grip':'Grip'
   $('mastCurl').value=Math.round(animal?(mastJoints.trunk+1)*50:mastJoints.curl*100)
   const view=animal?'mastodon':(joined?'ninja-':'mastodon-')+mode
   if(window.mastodonView!==view){
@@ -1087,7 +1088,9 @@ async function boot(){
    window.dispatchEvent(new CustomEvent('mastodonView'))
   }
  }
- function selectMastodon(view,t){
+ function selectMastodon(view,t,holdShield=mast?.mode==='arms'&&mastJoints.holdShield){
+  // Keep the accessory between Solo and With Ninja. New visits start free.
+  mastJoints.holdShield=Boolean(holdShield&&view.endsWith('-arms'))
   releaseFalcon()
   releaseMastodon()
   ape.leave()
@@ -1117,6 +1120,12 @@ async function boot(){
  $('mastCannons').onclick=()=>openModel(mast?.joined?'ninja-cannons':'mastodon-cannons')
  $('mastSolo').onclick=()=>{if(mast?.joined)openModel('mastodon-'+mast.mode)}
  $('mastJoined').onclick=()=>{if(mast&&!mast.joined)openModel('ninja-'+mast.mode)}
+ $('mastShield').onclick=()=>{
+  if(busy||mast?.mode!=='arms'||progress<1)return
+  toggle(false)
+  mastJoints.holdShield=!mastJoints.holdShield
+  seek(progress)
+ }
  $('mastCurl').oninput=()=>{
   if(!mast||busy)return
   toggle(false)
@@ -1449,7 +1458,7 @@ async function boot(){
     seek(progress,true)
     syncRoute()
    }else if(restoreMast){
-    selectMastodon(restoreMast,progress)
+    selectMastodon(restoreMast,progress,mastJoints.holdShield)
     if(playing)lastTime=performance.now()
    }else if(posing){
     poseRig.visible=false

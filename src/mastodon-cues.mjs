@@ -63,8 +63,8 @@ export function mastodonCues(ninja){
    cue(1045,'Lock-Shoulders',.246,1.08,.37)
    cue(1206,'Servo-Fold',.24,1.11,-.4)
    cue(1216,'Lock-Seal',.56,1.14,-.4)
-   cue(1231,'Servo-Extend',.25,1.12,.37)
-   cue(1247,'Lock-Body',.6,1.06,.39)
+   cue(1231,'Servo-Fold',.25,1.12,.37)
+   cue(1247,'Lock-Seal',.6,1.06,.39)
    cue(1278,'Servo-Extend',.22,.91,-.32)
   }else{
    cue(1045,'Lock-Seal',.36,.89,.22)

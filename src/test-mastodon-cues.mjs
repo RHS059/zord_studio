@@ -42,7 +42,7 @@ for(const [film,cues] of Object.entries(routes)){
  }
  const contacts=arms?
   [[284,'Mastodon-Trumpet'],[995,'Servo-Extend'],[1016,'Servo-Core'],[1045,'Lock-Shoulders'],
-   [1216,'Lock-Seal'],[1247,'Lock-Body']]:
+   [1216,'Lock-Seal'],[1247,'Lock-Seal']]:
   [[1045,'Lock-Seal'],[1199,'Lock-Red','Ape'],[1201,'Lock-Blue','Wolf'],
    [1246,'Lock-Shoulders'],[1253,'Lock-Shoulders']]
  const marks=[

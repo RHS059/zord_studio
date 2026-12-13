@@ -5,12 +5,14 @@
 import assert from 'node:assert/strict'
 import {Box3,Vector3} from 'three'
 import {createMastodon} from './mastodon.js'
+import {mastodonDeployment} from './mastodon-film.js'
 
 const rig=createMastodon('Enamel',undefined,{batch:false})
 const jointNames=new Set([
  'front cradle','wing','shoulder rotor','upper arm','shoulder hood','elbow',
  'rear leg hinge','forearm','cuff exchange','hand axle','silver foot return',
- 'heel yoke','sole hinge','power accessory','shield clevis'
+ 'heel yoke','sole hinge','power accessory','shield clevis','elbow return',
+ ...Array.from({length:10},(_,i)=>'back shutter '+(i+1))
 ])
 const links=[]
 function collect(o,link){
@@ -75,8 +77,7 @@ function transform(part){
  part.sample=sample
  return part.world
 }
-function clear(a,b,limit=tolerance){
- const [pa,na,ea]=transform(a),[pb,nb,eb]=transform(b)
+function separated([pa,na,ea],[pb,nb,eb],limit){
  function separates(n){
   let a0=Infinity,a1=-Infinity,b0=Infinity,b1=-Infinity
   for(const p of pa){
@@ -98,10 +99,36 @@ function clear(a,b,limit=tolerance){
  }
  return false
 }
+// The hand has recessed castings. Their convex hulls bridge the grooves,
+// so a shaft against the palm can overlap that hull while remaining
+// outside every triangle. Test each facet against the entire solid shaft.
+function clear(a,b,limit=tolerance){
+ if(b.o.parent.name==='Mastodon • shield handle')[a,b]=[b,a]
+ if(a.o.parent.name!=='Mastodon • shield handle'||
+    !/^Mastodon L • (Radial|Ulnar|IndexTip|MiddleTip|RingTip|LittleTip) • /.test(b.o.name))
+  return separated(transform(a),transform(b),limit)
+ const shaft=transform(a),g=b.o.geometry,pos=g.attributes.position
+ const local=a.o.matrixWorld.clone().invert().multiply(b.o.matrixWorld)
+ const bounds=a.o.geometry.boundingBox
+ const tri=[new Vector3(),new Vector3(),new Vector3()]
+ const edges=tri.map(()=>new Vector3()),normal=new Vector3(),box=new Box3()
+ for(let i=0;i<(g.index?.count??pos.count);i+=3){
+  for(let j=0;j<3;j++){
+   tri[j].fromBufferAttribute(pos,g.index?.getX(i+j)??i+j).applyMatrix4(local)
+  }
+  if(!box.setFromPoints(tri).expandByScalar(-limit).intersectsBox(bounds))continue
+  for(const p of tri)p.applyMatrix4(a.o.matrixWorld)
+  for(let j=0;j<3;j++)edges[j].subVectors(tri[(j+1)%3],tri[j]).normalize()
+  normal.crossVectors(edges[0],edges[1])
+  if(normal.lengthSq()<1e-12)continue
+  if(!separated(shaft,[tri,[normal.normalize()],edges],limit))return false
+ }
+ return true
+}
 // At mechanical stops and during turnover, require contact all the way
 // back to the cradle. A gap greater than the same seating allowance
 // disconnects a link. Only the shield can leave the assembly.
-function check(t,mode,opts,checkSeats=false){
+function check(t,mode,opts,checkSeats=false,frame){
  sample++
  rig.pose(t,mode,opts).updateMatrixWorld(true)
  for(const link of links)link.bounds.makeEmpty()
@@ -119,7 +146,7 @@ function check(t,mode,opts,checkSeats=false){
   if(!a.bounds.intersectsBox(b.bounds))continue
   for(const u of a.solids)for(const v of b.solids){
    if(!u.bounds.intersectsBox(v.bounds))continue
-   if(!clear(u,v))assert.fail(`${mode} t=${t} crossing ${u.o.name} and ${v.o.name}`)
+   if(!clear(u,v))assert.fail(`${mode} t=${t}${frame===undefined?'':' frame='+frame} crossing ${u.o.name} and ${v.o.name}`)
    if(near&&!near[i].has(j)&&!clear(u,v,-tolerance)){
     near[i].add(j)
     near[j].add(i)
@@ -146,9 +173,21 @@ for(const mode of ['arms','cannons']){
  }
  // The shared film grip cue requests open fingers in both modes. The
  // stowed hand must stay closed until it has cleared the cuff.
- for(let i=0;i<=80;i++)check(1-.22*i/80,mode,{displayShield:true,curl:0})
+ for(let i=0;i<=80;i++)check(1-.22*i/80,mode,{curl:0})
  for(const [a,b] of [[.59,.63],[.765,.79],[.835,.98]]){
   for(let i=0;i<=32;i++)check(a+(b-a)*i/32,mode,{})
  }
+}
+// Follow both the free-handed film and the optional palm pickup.
+// Sample the handle's entry between frames and reverse with the other
+// hand open. The deployed shaft must also clear the cuff as it turns.
+for(let i=0;i<=64;i++)check(.977+.008*i/64,'arms',{})
+for(const opts of [{},{curl:0,bend:.18,lift:.32,elbow:-.42},{bend:.36,lift:.62,elbow:-.72}]){
+ for(let i=0;i<=80;i++)check(1-.22*i/80,'arms',{...opts,holdShield:true},i===0)
+ for(let i=0;i<=160;i++)check(.96+.04*i/160,'arms',{...opts,holdShield:true})
+}
+for(let frame=1039;frame<=1345;frame+=frame<1046?1/16:1){
+ const {fold,opts}=mastodonDeployment(frame,'arms')
+ check(fold,'arms',opts,false,frame)
 }
 console.log('Mastodon inter-link clearance passed',sample,'poses on',links.length,'assemblies.')

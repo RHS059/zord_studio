@@ -7,7 +7,8 @@ const V=(...args)=>new Vector3(...args)
 
 export function mastodonOrbit(mast,progress,joints,aspect,w,h,clearance){
  const {mode,rig}=mast
- const key=[w,h,mode,clearance.margin,clearance.top,clearance.bottom].join('/')
+ const holdShield=mode==='arms'&&Boolean(joints?.holdShield)
+ const key=[w,h,mode,holdShield,clearance.margin,clearance.top,clearance.bottom].join('/')
  if(mast.dolly?.key!==key){
   const aims=[],distances=[],samples=32,v=V(),mat=new Matrix4()
   const fov=36+28*(1-ease(aspect,.5,1.3)),half=.5*degToRad(fov),tangent=Math.tan(half)
@@ -15,14 +16,17 @@ export function mastodonOrbit(mast,progress,joints,aspect,w,h,clearance){
   const sy=tangent*Math.min(.85,1-2*Math.max(clearance.top||0,clearance.bottom||0)/h)
   function bearing(t){
    const swing=ease(t,.014,.353),back=ease(t,.354,.804)
-   const yaw=degToRad(31+113*swing-144*back)
-   const elevation=degToRad(20+17*ease(t,0,.168)+25*ease(t,.298,.55)-30*ease(t,.6,.87)
+   // Open above the near ear, with the two roof slopes and the M in view.
+   const yaw=degToRad(35.5+108.5*swing-144*back)
+   const elevation=degToRad(27.5+9.5*ease(t,0,.168)+25*ease(t,.298,.55)-30*ease(t,.6,.87)
     -(mode==='arms'?22:0)*ease(t,.8,.994))
    return V().setFromSphericalCoords(1,Math.PI*.5-elevation,yaw)
   }
   for(let i=0;i<=samples;i++){
    const t=i/samples
-   rig.solo(t,mode,joints)
+   // Build the cached path from the resting pose. A resize with the
+   // trunk raised must still leave room to lower it without reframing.
+   rig.solo(t,mode,{holdShield})
    rig.root.updateWorldMatrix(true,true)
    const out=bearing(t),right=V().crossVectors(V(0,1,0),out).normalize()
    const up=V().crossVectors(out,right)
@@ -43,17 +47,22 @@ export function mastodonOrbit(mast,progress,joints,aspect,w,h,clearance){
    aims.push(V().addScaledVector(right,.5*(r-l)*sx).addScaledVector(up,.5*(top-b)*sy).addScaledVector(out,depth))
    distances.push(.5*Math.max(l+r,b+top)-depth)
   }
-  const smooth=values=>new CatmullRomCurve3(values.map((v,i)=>{
+  // Fit the animal itself at rest. Ease into the wider, smoothed framing
+  // as the mask releases, before it swings clear of the shoulders.
+  const smooth=(values,raw=values)=>new CatmullRomCurve3(values.map((v,i)=>{
    const p=V()
    for(let j=-2;j<=2;j++)p.addScaledVector(values[clamp(i+j,0,samples)],(3-Math.abs(j))/9)
-   return p
+   return raw[i].clone().lerp(p,ease(i,0,4))
   }),false,'catmullrom')
   const radius=distances.map((d,i)=>V(Math.max(d,...distances.slice(Math.max(0,i-2),i+3)) *1.08))
-  mast.dolly={key,bearing,aim:smooth(aims),range:smooth(radius),fov}
+  mast.dolly={key,bearing,aim:smooth(aims),range:smooth(radius,distances.map(d=>V(d))),fov}
   rig.solo(progress,mode,joints)
   rig.root.updateWorldMatrix(true,true)
  }
- const target=mast.dolly.aim.getPoint(progress),distance=mast.dolly.range.getPoint(progress).x
+ // The long handle swings furthest out between the cached stops.
+ // Leave room for the enlarged hand while the bar lines up with it.
+ const pickup=holdShield?ease(progress,.83,.91)*(1-ease(progress,.94,1)):0
+ const target=mast.dolly.aim.getPoint(progress),distance=mast.dolly.range.getPoint(progress).x*(1+.035*pickup)
  const eye=mast.dolly.bearing(progress).multiplyScalar(distance).add(target)
  // Pull up for narrow screens so the camera stays in the avenue.
  if(Math.abs(eye.x)>10.4){

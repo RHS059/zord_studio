@@ -37,7 +37,7 @@ export function createMastodon(edition='Modern',renderer,{batch=true}={}){
   drum(cradle,'iron',s*1.408,0,.99,.074,.0404)
   forelegs.push(buildLeg(cradle,s,true,tools,s*.747,-.042,.338))
  }
- const tempBox=new T.Box3()
+ const tempBox=new T.Box3(),up=new T.Vector3()
  function pose(t=0,mode='arms',opts={}){
   const tank=mode==='cannons'
   const gait=(opts.gait||0)*(1-ease(t,.001,.156))
@@ -55,16 +55,29 @@ export function createMastodon(edition='Modern',renderer,{batch=true}={}){
   right.set(t,tank,opts,gait,step,squat)
   for(const part of gear)part.set(t,tank,opts)
   mask.set(t,tank,opts,left,gait,step)
+  if(!tank&&!opts.holdShield&&opts.parkShield&&t>.89){
+   // The parked head leaves the robot as it rises. Its street target
+   // is expressed in rig coordinates by the film and joined viewer.
+   const {shieldFloor}=groundLevels(head,opts.parkRotation)
+   up.set(0,1,0)
+   if(opts.parkRotation)up.applyQuaternion(opts.parkRotation)
+   const delta=opts.parkShield.dot(up)-shieldFloor
+   head.position.addScaledVector(up,delta*ease(t,.89,1))
+  }
   return root
  }
- function solo(t=0,mode='arms',opts={}){
-  pose(t,mode,{...opts,displayShield:true})
+ function groundLevels(start,streetToRig){
   // Work in rig space, so orbit controls may transform the outer root.
   carrier.updateMatrix()
   carrier.matrixWorld.copy(carrier.matrix)
-  body.updateMatrixWorld(true)
+  if(streetToRig)carrier.matrixWorld.makeRotationFromQuaternion(streetToRig).invert()
+  if(start===head){
+   body.updateMatrix()
+   body.matrixWorld.multiplyMatrices(carrier.matrixWorld,body.matrix)
+  }
+  start.updateMatrixWorld(true)
   let floor=Infinity,shieldFloor=Infinity
-  body.traverseVisible(mesh=>{
+  start.traverseVisible(mesh=>{
    if(mesh.isMesh){
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
     tempBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
@@ -80,9 +93,14 @@ export function createMastodon(edition='Modern',renderer,{batch=true}={}){
     }
    }
   })
+  return {floor,shieldFloor}
+ }
+ function solo(t=0,mode='arms',opts={}){
+  pose(t,mode,opts)
+  const {floor,shieldFloor}=groundLevels(body)
   // In the workbench's detached arms view, give each of the two
   // displayed objects its own ground contact, including a curled fist.
-  const park=mode==='arms'?ease(t,.78,1):0
+  const park=mode==='arms'&&!opts.holdShield?ease(t,.78,1):0
   const adjust=park*(floor-shieldFloor)
   head.position.y+=adjust
   carrier.position.y=-Math.min(floor,shieldFloor+adjust)

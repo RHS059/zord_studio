@@ -26,6 +26,11 @@ for(const [mode,film] of films){
  assert.equal(film.frameCount,1345)
  assert.equal(film.duration,reel.duration)
  assert.equal(film.shots.at(-1).endFrame,1345)
+ if(mode==='arms'){
+  assert.equal(film.at(1216/24).id,'mastodon-grip')
+  assert.equal(film.at(1247/24).id,'mastodon-left-grip')
+  assert(!film.chapters.some(([title])=>/shield/i.test(title)))
+ }
  for(let f=0;f<=1345;f++){
   const take=film.at(f/24)
   assert.equal(film.shots[take.index].id,take.id)
@@ -77,15 +82,18 @@ for(const [key,edition] of [['asset','Classic'],['modernAsset','Modern'],['ename
  rig.root.traverse(o=>{if(o.isMesh)meshes.push(o)})
  for(const [mode,film] of films){
   for(const f of [946,950,960,983,995])assert.equal(foldAt(f,mode),.78)
-  let current
-  function sample(f,aspect=16/9){
+  let current,parked
+  const palm=rig.root.getObjectByName('Mastodon L • Palm grip')
+  const handle=rig.head.getObjectByName('Mastodon • shield handle')
+  const center=o=>o.getWorldPosition(new Vector3())
+  function sample(f,aspect=16/9,joints){
    const take=film.at(f/24)
    take.travel=distance(take)
    for(const name of cast)node(name).visible=!take.visible||take.visible.includes(name)
    run(take,take.clock)
    model.updateMatrixWorld(true)
    updateBearCollars(model)
-   const shot=stage(take,aspect)
+   const shot=stage(take,aspect,joints)
    current=take
    if(f>=909&&f<=952){
     for(const item of [node('Bear'),rig.root]){
@@ -102,7 +110,23 @@ for(const [key,edition] of [['asset','Classic'],['modernAsset','Modern'],['ename
      assert(Math.abs(sole.min.y)<.002,edition+' foot lifted at '+f)
     }
     assert(meshes.every(o=>o.visible),'lost donor casting at '+f)
+    if(mode==='arms'&&f>=995&&f<1045){
+     const floor=new Box3().setFromObject(rig.head,true).min.y
+     assert(floor>=-1e-6,'Detached head went through the street at '+f+' ('+floor+')')
+    }
     if(mode==='arms'&&f>=1045){
+     if(joints?.holdShield){
+      assert(center(palm).distanceTo(center(handle))<1e-6,'With Ninja lost the held bar')
+     }else{
+      // The street stays fixed while the Bear lifts and turns. Check
+      // the true bottom vertex and every axis through reverse seeks.
+      const floor=new Box3().setFromObject(rig.head,true).min.y
+      assert(Math.abs(floor)<1e-6,'Shield left the street at '+f+' ('+floor+')')
+      assert(center(palm).distanceTo(center(handle))>1,'Film picked up the shield at '+f)
+      parked??=rig.head.matrixWorld.clone()
+      assert(parked.elements.every((x,i)=>Math.abs(x-rig.head.matrixWorld.elements[i])<1e-6),
+       'Parked head moved with Bear at '+f)
+     }
      for(const [arm,s] of [[rig.left,1],[rig.right,-1]]){
       const end=arm.localToWorld(new Vector3(-s,0,0))
       assert(end.distanceTo(rig.root.localToWorld(new Vector3(1.56*s,0,0)))<1e-5)
@@ -139,6 +163,16 @@ for(const [key,edition] of [['asset','Classic'],['modernAsset','Modern'],['ename
   const pose=()=>meshes.flatMap(o=>o.matrixWorld.elements)
   sample(1345)
   const final=pose()
+  if(mode==='arms'){
+   for(const curl of [0,.5,1]){
+    sample(1345,16/9,{curl,holdShield:true})
+    // Classic uses the original toy's different bearing surface. The
+    // shoulder witness in checkMastodonFit is for the two modern shells.
+    checkMastodonFit(rig.root,cast.map(node),mode,1345,edition!=='Classic')
+   }
+   sample(1345)
+   assert.deepEqual(pose(),final,'Held option leaked into normal playback')
+  }
   for(let f=seat;f<1345;f+=3)sample(f)
   for(const aspect of [16/9,.45]){
    for(const f of [700,819,1325,1345])inspect(model,sample(f,aspect),aspect)

@@ -96,8 +96,8 @@ for(const curl of [0,.5,1]){
   if(curl===1)assert.ok((position('IndexMiddle').x-position('IndexBase').x)*sign<0,'Outward curl on '+side)
  }
 }
-for(const mode of ['arms','cannons']){
- const opts={bend:.241,lift:.32,elbow:-.42,curl:.8,shield:.3}
+for(const [mode,holdShield] of [['arms',false],['arms',true],['cannons',false]]){
+ const opts={bend:.241,lift:.32,elbow:-.42,curl:.8,holdShield}
  rig.pose(0,mode,opts)
  const visible=visibleParts()
  let latch
@@ -126,7 +126,7 @@ for(const mode of ['arms','cannons']){
   }
  }
  for(const t of [.92,.48,.12,0,.64,1]){
-  rig.solo(t,mode,{curl:1-t,trunk:.65})
+  rig.solo(t,mode,{curl:1-t,trunk:.65,holdShield})
   const bounds=new T.Box3().setFromObject(rig.root,true)
   assert.ok(Math.abs(bounds.min.y)<1e-6,'Solo contact drift')
   checkRig(visible)

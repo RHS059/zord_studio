@@ -5,11 +5,12 @@ import {mastodonOrbit} from './mastodon-camera.js'
 import {beats,stages,foldAt} from './mastodon-timing.mjs'
 
 const camera=new PerspectiveCamera(),v=new Vector3(),m=new Matrix4(),vp=new Matrix4()
-const rig=createMastodon(),joints={curl:1,trunk:0}
-for(const mode of ['arms','cannons']){
+const rig=createMastodon()
+for(const [mode,holdShield] of [['arms',false],['arms',true],['cannons',false]]){
+ const joints={curl:1,trunk:0,holdShield}
  for(const [index,frame] of beats[mode].entries())
   assert(Math.abs(foldAt(frame,mode)-stages[index])<1e-6)
- for(const [w,h,margin] of [[1440,900,350],[992,644,350],[800,414,210],[360,800,0]]){
+ for(const [w,h,margin] of [[1440,900,350],[992,644,350],[800,414,210],[360,800,0],[768,1024,0]]){
   const mast={mode,rig},clearance=margin?{margin}:{margin,top:54,bottom:72}
   let prev,step=0,max=0,worst=0,yaw=0
   for(let frame=0;frame<=192;frame++){
@@ -27,7 +28,7 @@ for(const mode of ['arms','cannons']){
    prev={eye:camera.position.clone(),q:camera.quaternion.clone()}
    assert(camera.position.y>.32)
    assert(Math.abs(camera.position.x)<10.5)
-   if(frame%3)continue
+   if(frame%3&&!(holdShield&&t>.87))continue
    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
    rig.root.traverseVisible(o=>{
     if(!o.isMesh)return
@@ -46,6 +47,6 @@ for(const mode of ['arms','cannons']){
    const dir=mast.dolly.bearing(1)
    assert(Math.abs(dir.x)<1e-6&&dir.y<.19,'Final inspection must show both shoulder panels from the front')
   }
-  console.log(mode,w,h,'maximum crop fraction',max.toFixed(3),'at sample',worst)
+  console.log(holdShield?'shield':mode,w,h,'maximum crop fraction',max.toFixed(3),'at sample',worst)
  }
 }

@@ -13,22 +13,22 @@ const fps=24, speed=5/fps, stride=speed*4*padFrames
 const recut={
  arms:{'ape-run':'mastodon-run','wolf-roar':'mastodon-call','wolf-bridge':'mastodon-charge',
   'wolf-run':'mastodon-stride','arms-lock':'mastodon-yoke',
-  'ape-glove':'mastodon-grip','wolf-glove':'mastodon-shield'},
+  'ape-glove':'mastodon-grip','wolf-glove':'mastodon-left-grip'},
  cannons:{'ape-glove':'mastodon-catch','wolf-glove':'mastodon-salute'}
 }
 const appearance={'falcon-sun':'mastodon-march','falcon-pass':'mastodon-track'}
 const stops=(mode,label)=>['brake','release','rear-feet','open','roll',label].map((id,i)=>[id,beats[mode][i]])
 const events={
- arms:[['trumpet',284],...stops('arms','shoulders'),['yoke',seat],['fist',1216],['shield',1247]],
+ arms:[['trumpet',284],...stops('arms','shoulders'),['yoke',seat],['fist',1216],['left-fist',1247]],
  cannons:[...stops('cannons','shoulders'),['pack',seat],['red',1199],['blue',1201],['left',1246],['right',1253]]
 }
 
 export function mastodonCut(reel,mode){
  const arms=mode==='arms'
- const title=arms?{Ape:'Mastodon',Wolf:'Charge',Falcon:'March',Arms:'Brace',Gloves:'Fist'}:
+ const title=arms?{Ape:'Mastodon',Wolf:'Charge',Falcon:'March',Arms:'Brace',Gloves:'Right fist'}:
   {Falcon:'Mastodon',Gloves:'Cannons'}
  const chapters=reel.chapters.map(([name,t])=>[title[name]||name,t])
- chapters.push(['Yoke',909/fps],['Crown',1184/fps],[arms?'Shield':'Lock',1231/fps])
+ chapters.push(['Yoke',909/fps],['Crown',1184/fps],[arms?'Left fist':'Lock',1231/fps])
  chapters.sort((a,b)=>a[1]-b[1])
  function at(time){
   const s=reel.at(time)
@@ -139,20 +139,33 @@ function pickup(bear,f,pitch){
  bear.position.y=mix(bear.position.y,8.35,drive)
  bear.updateWorldMatrix(true,true)
 }
-function deploy(rig,bear,pin,f,mode,curl,pitch){
- const arms=mode==='arms'
- const start=ground(916,arms),fold=foldAt(f,mode)
+// Sample the same joint stops for playback and inter-link clearance.
+export function mastodonDeployment(f,mode,curl){
+ const start=ground(916,mode==='arms'),fold=foldAt(f,mode)
  const ready=ease(f,1257,1287),brace=pulse(f,1091,1117,1145)
  const punch=pulse(f,1271,1289,1324),salute=ease(f,1310,1325)
  const grip=ease(f,1206,1216)
  const lock=[ease(f,1243,1253),ease(f,1236,1246)]
- const shield=ease(f,1231,1247)
+ const flex=.34*pulse(f,1121,1146,1174)
  const opts={
   gait:1-ease(f,916,919),stride:start.d/stride+.12*ease(f,916,919),
   bend:.145-.025*ease(f,1112,1145)+.057*brace+.06*salute,
   lift:.065*ease(f,1087,1112)+.128*brace+.146*grip+.142*ready+.18*punch-.23*salute,
   elbow:-.15*ease(f,1087,1112)-.169*brace-.21*grip-.29*punch-.11*salute,
-  curl:curl??(grip+.34*pulse(f,1121,1146,1174)),shield,lock
+  curl:curl??(grip+flex),lock
+ }
+ if(mode==='arms')opts.leftCurl=curl??(ease(f,1231,1247)+flex)
+ return {start,fold,opts}
+}
+function deploy(rig,bear,pin,f,mode,curl,pitch,holdShield){
+ const {start,fold,opts}=mastodonDeployment(f,mode,curl)
+ if(mode==='arms'){
+  opts.holdShield=holdShield
+  // The detached head stays on the street as the Bear rises and braces.
+  if(!holdShield&&f>=seat){
+   opts.parkRotation=bear.quaternion.clone().invert()
+   opts.parkShield=V(5.35,0,-.78).sub(pin).applyQuaternion(opts.parkRotation)
+  }
  }
  rig.pose(fold,mode,opts)
  const {root}=rig
@@ -164,7 +177,7 @@ function deploy(rig,bear,pin,f,mode,curl,pitch){
   root.rotation.set(.39*ease(f,938,942.75)+(pitch-.39)*ease(f,944,948.5),0,0)
   settle(root)
  }
- if(!arms&&f>1088){
+ if(mode==='cannons'&&f>1088){
   // Hold the paired shoulder housings clear of the Ape as it raises
   // its forearm. Keep the shaft seated on both bearing faces.
   const shaft=V(0,.146,-1.12)
@@ -180,7 +193,7 @@ export function mastodonStage({model,rig}){
  const lens={aspect:1},tools=cameraTools(lens,model)
  const camera=tools.frame,angles={}
  const offset=(p,x,y,z)=>p.clone().add(V(x,y,z))
- return (take,aspect,{curl}={})=>{
+ return (take,aspect,{curl,holdShield=false}={})=>{
   if(!take){
    root.visible=false
    root.removeFromParent()
@@ -206,7 +219,7 @@ export function mastodonStage({model,rig}){
    root.position.set(step.x,0,step.z)
    rig.pose(0,mode,{stride:step.d/stride,gait:step.gait,trunk:step.call??pulse(f,606,617,667)})
   }else{
-   deploy(rig,bear,pin,f,mode,curl,pitch)
+   deploy(rig,bear,pin,f,mode,curl,pitch,holdShield)
   }
   root.updateMatrixWorld(true)
   const p=root.position
@@ -258,13 +271,13 @@ export function mastodonStage({model,rig}){
   }else if(id==='mastodon-yoke'){
    if(f<1112){
     const k=ease(f,1076,1112)
-    shot=camera([4.84-4.84*k,.71+9.86*k,12.6-2.14*k],[.88,pin.y-1.44,.41],49-7*k,.9-.9*k,1.64)
+    shot=camera([4.84-4.84*k,.71+9.86*k,14.48-2.07*k],[.88,pin.y-2.94,.41],49-5*k,.9-.9*k,1.64)
    }else if(f<1147){
     const k=ease(f,1112,1147)
-    shot=camera([-3.91+3.1*k,8.72-2.77*k,-12.74+1.83*k],[.12,pin.y-1.17,-.62],43+.96*k,.61-1.11*k,1.73)
+    shot=camera([-3.91+3.1*k,8.72-2.77*k,-13.41+1.16*k],[.68,pin.y-2.43,-.62],43+.96*k,.61-1.11*k,1.73)
    }else{
     const k=ease(f,1147,1184)
-    shot=camera([6.27-3.61*k,.87+.77*k,11.13+.68*k],[.81,pin.y-1.27,.17],49-.84*k,-2+2.2*k,1.67)
+    shot=camera([6.27-3.61*k,.87+.77*k,12.22+.68*k],[.81,pin.y-2.81,.17],49-.84*k,-2+2.2*k,1.67)
    }
   }else if(id==='mastodon-catch'){
    const k=ease(f,1205,1231)
@@ -273,12 +286,12 @@ export function mastodonStage({model,rig}){
    const impactY=impact(f,1191)
    const crown=tools.point('Crane')
    shot=camera(offset(crown,.25-.49*u,.32+impactY*.04,6.63-.47*u),offset(crown,0,.07,.11),38,-.7+u,1.34)
-  }else if(id==='mastodon-grip'||id==='mastodon-shield'){
-   const guard=id==='mastodon-shield'
-   const target=guard?rig.head.getWorldPosition(V()):tools.point('Mastodon • Right wrist slide')
-   const hit=impact(f,guard?1247:1216)
-   shot=camera(offset(target,guard?3.8-1.21*u:-2.87+1.32*u,-1.21+.56*u+.04*hit,guard?6.61:2.41),
-    offset(target,guard?.73:0,guard?-.36:-.24,guard?.66:.05),guard?43:41,1.34-2*u+.49*hit,1.29)
+  }else if(id==='mastodon-grip'||id==='mastodon-left-grip'){
+   const left=id==='mastodon-left-grip'
+   const target=tools.point(left?'Mastodon • Left wrist slide':'Mastodon • Right wrist slide')
+   const hit=impact(f,left?1247:1216)
+   shot=camera(offset(target,left?2.87-1.32*u:-2.87+1.32*u,-1.21+.56*u+.04*hit,2.41),
+    offset(target,0,-.24,.05),41,(left?-1:1)*(1.34-2*u)+.49*hit,1.29)
   }else if(id==='mastodon-salute'){
    const k=ease(f,1236,1257),hit=impact(f,1236)+contact(1246,1253)
    shot=camera([-3.42+6.38*k,6.41+.04*hit,12.23-.67*k],
@@ -289,7 +302,7 @@ export function mastodonStage({model,rig}){
   }else if(id==='hero-rise'||id==='hero'){
    const v=id==='hero'?1:u,k=1-(1-v)**3,drift=id==='hero'?u:0
    shot=camera([2.67+3.4*k+.41*drift,5.55-4.94*k,4.12+(arms?8.88:11.85)*k+.33*drift],
-    [arms?.78:0,mix(pin.y-.38,arms?4.41:5.29,k),.56],34+(arms?10:14)*k-1.15*drift,3.59*(1-k),1.21)
+    [arms?.78:0,mix(pin.y-.38,arms?4.41:5.29,k),.56],34+(arms?10:14)*k-1.15*drift,3.59*(1-k),arms?1.36:1.21)
   }
   take.mastodonLens=shot
   return shot

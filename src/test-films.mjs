@@ -201,6 +201,10 @@ for(const id of ['ninja','mastodon','mastodon-cannons','falcon','thunder','tiger
      continue
     }
     assert(rig,label+' missing Mastodon at '+f)
+    if(arms&&f>=1045){
+     const shield=rig.getObjectByName('Mastodon • shield clevis')
+     assert(Math.abs(new Box3().setFromObject(shield,true).min.y)<1e-6,label+' shield left street')
+    }
     const matrices=new Map()
     rig.traverseVisible(o=>{
      if(!o.isMesh)return
@@ -420,6 +424,16 @@ function checkView(view){
  assert.equal(model.visible,view.startsWith('ninja-'))
  if(model.visible)joined(names,view==='ninja-arms',view)
  assert(camera.position.toArray().every(Number.isFinite)&&camera.projectionMatrix.elements.every(Number.isFinite))
+ assert.equal($('mastShield').hidden,!view.endsWith('-arms'))
+}
+function checkShield(view,held){
+ checkView(view)
+ assert.equal($('mastShield').getAttribute('aria-pressed'),String(held))
+ assert.equal($('mastJointName').textContent,held?'Right grip':'Grip')
+ const rig=actors(api.state.rendered).get('Mastodon')
+ const point=name=>rig.getObjectByName(name).getWorldPosition(rig.position.clone())
+ const gap=point('Mastodon • shield handle').distanceTo(point('Mastodon L • Palm grip'))
+ assert(held?gap<1e-6:gap>1,view+' hand-to-handle gap '+gap)
 }
 for(const skin of ['Classic','Enamel','Modern']){
  await api.changeEdition(skin)
@@ -431,6 +445,28 @@ for(const skin of ['Classic','Enamel','Modern']){
   $(btn).click()
   checkView(view)
  }
+ $('mastSolo').click()
+ $('mastArms').click()
+ checkShield('mastodon-arms',false)
+ $('mastShield').click()
+ checkShield('mastodon-arms',true)
+ api.seek(.4)
+ assert($('mastShield').hidden)
+ api.seek(1)
+ checkShield('mastodon-arms',true)
+ $('mastJoined').click()
+ checkShield('ninja-arms',true)
+ for(const curl of ['0','100']){
+  $('mastCurl').value=curl
+  $('mastCurl').oninput()
+  checkShield('ninja-arms',true)
+ }
+ $('mastShield').click()
+ checkShield('ninja-arms',false)
+ $('mastShield').click()
+ $('mastCannons').click()
+ $('mastArms').click()
+ checkShield('ninja-arms',false)
  api.openModel(0)
  api.tick(performance.now())
  assert(!window.mastodonView)

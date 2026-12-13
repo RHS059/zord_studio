@@ -6,11 +6,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 export const H=Math.PI*.5
 export const mix=T.MathUtils.lerp, ease=(t,a,b)=>T.MathUtils.smoothstep(t,a,b)
 const materialTable={
- lacquer:[0x252834,.48,.33], inset:[0x101420,.4,.43], crown:[0x323847,.5,.33],
- socket:[0x181b21,.71,.42], iron:[0x545861,.87,.49], nickel:[0x858998,.89,.43],
- steel:[0xb9bfca,.91,.38], silver:[0xe2e2df,.88,.32], brass:[0xf3a92c,.69,.36],
- gold:[0xffcc58,.65,.32], red:[0xc20f23,.32,.31], border:[0xffeccc,.27,.36],
- eye:[0x13e995,.35,.25], jade:[0x138b5e,.45,.24], abyss:[0x070913,.2,.5]
+ lacquer:[0x17171a,.37,.365], inset:[0x0d0d0f,.37,.43], crown:[0x29292c,.38,.34],
+ socket:[0x1c1c1e,.64,.39], iron:[0x606064,.85,.42], nickel:[0x9e9ea0,.87,.37],
+ steel:[0xd0d0d1,.86,.34], silver:[0xf4f3f1,.85,.29], brass:[0xeeb241,.62,.34],
+ gold:[0xffd365,.54,.31], red:[0xd41227,.29,.3], crimson:[0xbe1427,.54,.37],
+ border:[0xfffdfa,.43,.32],
+ eye:[0x13e995,.35,.25], jade:[0x138b5e,.45,.24], abyss:[0x060608,.2,.49]
 }
 const aliases={Carbon:'lacquer',Core:'inset',Face:'crown',Pin:'nickel',Steel:'steel',Bore:'abyss',Onyx:'socket',Silver:'silver'}
 export function metals(edition,renderer){
