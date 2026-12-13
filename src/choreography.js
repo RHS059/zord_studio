@@ -93,9 +93,6 @@ export function choreography(model,timeline,clips){
     const up=.5+.5*(side==='R'?-1:1)*Math.cos(phase)
     spin('Ape__shoulder_'+side,0,0,32*up)
     spin('Ape__forearm_'+side,0,0,7+19*up)
-    // Rotate around the top bracelet, keeping the sleeve on the piston.
-    const elbow=bones['Ape__forearm_'+side]
-    elbow.position.set(0,.487,0).add(V(0,.357,0).applyQuaternion(elbow.quaternion))
    }
   }
  }

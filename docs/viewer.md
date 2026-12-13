@@ -24,6 +24,7 @@ node src/test-backdrop.mjs
 python3 models.py
 node src/test-assembly.mjs
 node src/test-ape-suit.mjs
+node src/test-ape-pose.mjs
 node src/test-landing.mjs
 node src/test-formation.mjs
 node src/test-weight.mjs
@@ -57,9 +58,13 @@ All long cuts run 1,345 frames at 24 fps. The 768-frame White Tiger film uses th
 
 ## Model and shot continuity
 
-Use `#ape` for the standing Red Ape and `#ape-arm` for the assembled right arm. To see how the two fit together, scrub the Ninja assembly between **Launch** and **Head**. The back hatch opens as the helmet and shoulders fold in. The glove travels from Bear and seats before the shoulder locks.
+Open `#ape`, choose **Right** or **Left**, then drag **Elbow**, **Twist** or **Knee**. Twist turns the forearm and fist around the long axis of the bracer. Switch finishes to compare the same pose. **Back swords** shows the optional pair on the hatch. **Reset all** restores the standing pose and removes the accessories.
 
-After changing the suit, run `node src/test-ape-suit.mjs`. It compares the assembly and pose meshes in all three finishes, samples 421 positions per finish and checks hatch travel, rigid transforms, shoulder clearance and repeatable seeking. The bearing and mounting surfaces overlap at some joints. These samples verify the animation and selected clearances only.
+**Animate** and the timeline return control to the assembly clip. At 24 fps, the suit stands at frame 120 after the run. The hatch opens before the shoulder slides retract and closes by frame 248. The display accessories stay off throughout the fold. Open `#ape-arm` to inspect the seated assembly with its own pose controls.
+
+To see how the two fit together, scrub the Ninja assembly between **Launch** and **Head**. The back hatch opens as the helmet and shoulders fold in. The glove travels from Bear and seats before the shoulder locks.
+
+After changing the suit, run `node src/test-ape-suit.mjs`. It compares the assembly and pose meshes in all three finishes, samples 421 positions per finish and checks hatch travel, rigid transforms, shoulder clearance and repeatable seeking. Run `node src/test-ape-pose.mjs` to check the two manual controls for each joint, the accessory switch and the return to the original clip. The bearing and mounting surfaces overlap at some joints. These samples verify the animation and selected clearances only.
 
 The Modern Ninja assembly and poser use the same four 4096 × 4096 texture sources. Each render buffer stays in a single volume. Shared maps, geometry and animation views are stored once. Opening a Studio route defers the Ninja scene until someone returns to it.
 

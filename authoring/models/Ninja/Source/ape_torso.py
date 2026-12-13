@@ -95,15 +95,11 @@ def _belt(p,modern):
                          ('inlay','silver',-.560,radius-.039,.016)]:
         drum(p,'Sash • circular '+name,m,(0,v,height),r,d,'Y',24,.005)
 
-    # The long white harness on the back has a separate tip below the elbow.
-    # It is split at the bend, with no rigid plate bridging moving groups.
-    for s in (-1,1):
-        stamp(p,'Sash • rear fin','red',
-              [(s*u,_upper(w)) for u,w in [(0,1.487),(.073,1.500),(.249,2.068),
-                                            (.110,2.068),(0,1.779)]],.390,.529,b=.012)
-        stamp(p,'Sash • rear piping','white',
-              [(s*u,_upper(w)) for u,w in [(0,1.525),(.047,1.547),(.208,2.067),
-                                            (.135,2.067),(0,1.708)]],.525,.545,b=.006)
+    # Continuous armored pelvic return, cut up over the silver legs.
+    strip('Skirt • rear casting','red',[(0,1.804),(.569,1.804)],
+          [(0,1.467),(.083,1.481),(.244,1.560),(.402,1.589),(.579,1.597)],.322,.491,.017)
+    strip('Skirt • rear waist','white',[(0,1.828),(.568,1.828)],
+          [(0,1.756),(.227,1.792),(.569,1.792)],.418,.497,.008)
 
 
 def _cuirass(p,modern):
@@ -114,13 +110,8 @@ def _cuirass(p,modern):
     wall=-.049 if modern else -.251
     q(p,'Pectoral shell','red',(0,(wall-.595)/2,2.698),(1.367,.595+wall,.964),.087,3)
     q(p,'Hatch • lintel','red',(0,(wall+.352)/2,3.165),(1.252,.446-wall,.031),.011,2)
-    q(p,'Hatch • sill','red',(0,.157,_lower(2.143)),(1.302,.480,.103),.015)
+    q(p,'Hatch • sill','red',(0,.157,_lower(2.130)),(1.218,.480,.073),.015)
     q(p,'Hatch • interior','wine',(0,wall+.007,2.674),(1.213,.035,.872),.010)
-    if not modern:
-        # The deeper cavity leaves the fixed shoulder sockets ahead of the
-        # lining. Seat each one on a short rail along the outer return.
-        for s in (-1,1):
-            q(p,'Pectoral rail','black',(s*.501,-.169,2.810),(.040,.210,.066),.007)
     # Two distinct plates with rolled corners and a notch under the seal.
     # The exterior face lies beyond the full stroke of the helmet carrier.
     side=[(.004,2.355),(.092,2.253),(.194,2.206),(.491,2.204),
@@ -139,68 +130,189 @@ def _cuirass(p,modern):
     # Return the white band around the outer edge of the forearm.
     # Keep the inner bearing and the central folding channel unobstructed.
     for s in (-1,1):
-        q(p,'Upper sash • wrap','white',(-.464 if s<0 else .542,0,_lower(2.140)),
-          (.093,.895,_lower(2.186)-_lower(2.094)),.017,2)
-    q(p,'Upper sash • rear','white',(0,.446,_lower(2.140)),
-      (1.138,.069,_lower(2.186)-_lower(2.094)),.013)
+        q(p,'Upper sash • wrap','white',(-.464 if s<0 else .542,0,_lower(2.130)),
+          (.093,.895,_lower(2.166)-_lower(2.094)),.017,2)
+    q(p,'Upper sash • rear','white',(0,.446,_lower(2.130)),
+      (1.138,.069,_lower(2.166)-_lower(2.094)),.013)
     stamp(p,'Upper sash • peak','gold',[(-.153,_lower(2.091)),(0,_lower(2.18)),
           (.153,_lower(2.091))],-.547,-.386,b=.006)
     drum(p,'Chest medallion • socket','wine',(0,-.601,2.666),.351,.082,'Y',40,.009)
     coin(p,'Chest medallion',0,-.640,2.666,.339,'Y')
 
 
+def _hinges(p,hatch,modern):
+    """Each fixed clevis straddles a moving knuckle on a common through pin."""
+    # Build turned profiles in final space. The bearing ID must stay circular
+    # even where shape_armor tapers the width and depth of the Modern casting.
+    k=.814 if modern else 1.
+    axis=.551
+    w=3.172
+    def sleeve(parent,name,mat,section):
+        n=22
+        pts=[xyz(sign*u,(axis+r*cos(i*tau/n))/k,w+r*sin(i*tau/n))
+             for u,r in section for i in range(n)]
+        faces=[]
+        for j in range(len(section)):
+            a,b=j*n,((j+1)%len(section))*n
+            for i in range(n):
+                t=(i+1)%n
+                faces.append((a+i,b+i,b+t,a+t))
+        mesh(parent,'Dorsal hinge • '+name,mat,pts,faces,smooth=True)
+    def roll(parent,key,m,a,b,r):
+        sleeve(parent,key,m,[(a,.021),(a,r-.005),(a+.005,r),
+                             (b-.005,r),(b,r-.005),(b,.021)])
+    for sign in (-1,1):
+        # The pin stays fixed to the bridge. Split knuckles leave space for
+        # the centre lug and two narrow bronze thrust washers at either end.
+        sleeve(p,'spindle','steel',[(.165,.001),(.165,.016),(.170,.019),
+                                     (.494,.019),(.499,.016),(.499,.001)])
+        for a,b in ((.182,.252),(.409,.479)):
+            roll(p,'fixed cheek','dark',a,b,.046)
+            q(p,'Dorsal hinge • saddle','red',(sign*(a+b)/2,.465/k,w-.007),
+              (b-a,.098/k,.061),.008,2)
+        for a in (.255,.397):
+            roll(p,'thrust washer','brass',a,a+.009,.040)
+        roll(hatch,'rotating knuckle','steel',.267,.394,.048)
+        for a in (.169,.480):
+            sleeve(p,'retainer','silver',[(a,.020),(a,.027),(a+.003,.033),
+                                           (a+.009,.033),(a+.012,.027),(a+.012,.020)])
+        # Stepped lug links the rolling centre barrel to the rear skin.
+        q(hatch,'Dorsal hinge • gusset','red',(sign*.331,.558/k,3.090),
+          (.121,.039/k,.109),.009,2)
+        q(hatch,'Dorsal hinge • tongue','steel',(sign*.331,.577/k,3.076),
+          (.070,.013/k,.051),.005)
+        # Short upper and lower returns keep the joint shadow continuous.
+        q(p,'Dorsal hinge • seal','rubber',(sign*.32,.477/k,3.127),
+          (.595,.030/k,.046),.006)
+
+
+def _props(hatch,modern):
+    """Two separate display pieces, mounted only in the upright inspection."""
+    center=hatch['pivot']
+    props=joint(hatch,'Ape / display props',center)
+    for s,side in ((-1,'L'),(1,'R')):
+        prop=joint(props,'Ape / red prop '+side,center)
+        k=.88 if modern else 1.
+        def plate(n,m,points,a,b,bev=.005):
+            stamp(prop,'Display • '+n,m,[(s*x*k,z) for x,z in points],a,b,b=bev,seg=2)
+        # The raised silver enamel runs continuously from the flared cross
+        # piece to the inside tip. Nothing is painted on the back panel.
+        plate('scarlet silhouette','red',[(.013,1.463),(.111,1.555),(.497,2.729),
+              (.708,2.785),(.730,2.832),(.639,2.941),(.621,3.020),(.772,3.542),
+              (.684,3.564),(.502,3.067),(.450,3.005),(.254,2.971),(.244,2.916),
+              (.342,2.755),(.033,1.655)],.627,.674,.010)
+        plate('silver border','silver',[(.026,1.526),(.088,1.626),(.472,2.763),
+              (.681,2.817),(.592,2.922),(.554,3.054),(.461,2.966),(.287,2.932),
+              (.377,2.754)],.671,.681,.003)
+        plate('white enamel','white',[(.040,1.572),(.079,1.659),(.458,2.777),
+              (.649,2.824),(.578,2.916),(.542,3.009),(.453,2.949),(.315,2.921),
+              (.394,2.755)],.678,.689,.003)
+        for m,y,r,d in [('brass',.690,.088,.016),('gold',.699,.076,.018)]:
+            drum(prop,'Display • sunburst',m,(s*.475*k,y,2.877),r,d,'Y',22,.004)
+        for a in (-1,1):
+            q(prop,'Display • crest','brass',(s*(.475+.028*a)*k,.711,2.878+.021*a),
+              (.062,.008,.010),.002)
+            drum(prop,'Display • stop','brass',(s*.475*k,.712,2.878+.021*a),
+                 .011,.008,'Y',10)
+        plate('edge reflector','wine',[(.555,3.092),(.705,3.520),(.736,3.512),
+              (.594,3.077)],.671,.679,.002)
+
+
 def _hatch(p,modern):
     hatch=joint(p,'Ape / dorsal hatch',xyz(0,.551,3.172))
     hatch['swing']=[0,110,0]
-    # Real room for the two bells and the nested head. Leave their entire
-    # stroke open under the thin back panel, including between the hinges.
-    def depth(v):
-        return (.560+.36*(v-.552))/.814 if modern else v
-    face=depth(.552)
-    inside=.543/.814 if modern else .517
-    wing=.664 if modern else .622
-    width=.057 if modern else .072
-    q(hatch,'Back hatch','red',(0,(face+inside)/2,2.651),
-      (1.361,face-inside,1.030),.008,2)
-    # An overhead bridge supports the hinge above the full shoulder stroke.
-    offset=.551/.814 if modern else .551
-    q(p,'Hatch • lintel return','red',(0,(offset+.377)/2,3.166),
-      (1.292,offset-.377,.034),.008)
-    for s in (-1,1):
-        q(hatch,'Hatch • lower skirt','red',(wing*s,(face-.034)/2,2.4),
-          (width,face+.034,.390),.015)
-        q(hatch,'Hatch • stile','red',(wing*s,(face+.278)/2,2.663),
-          (width,face-.278,.579),.011)
-        drum(hatch,'Hatch • hinge','red',(wing*s,offset,3.172),
-             .048,width+.009,'X',16,.006)
-
+    k=.814 if modern else 1.
+    back=.563
+    inside=.543 if modern else .517
+    # Recess the top landing behind the bearing axis. The two angled lower
+    # corners clear the elbow cheeks when the spine opens.
+    q(p,'Hatch • lintel return','red',(0,(.498/k+.380)/2,3.166),
+      (1.292,.498/k-.380,.044),.010)
+    _hinges(p,hatch,modern)
     def plate(name,m,points,a,b,bevel=.006):
-        stamp(hatch,'Hatch • '+name,m,[(x,_lower(h)) for x,h in points],
-              depth(a),depth(b),b=min(bevel,(depth(b)-depth(a))*.36))
-    # Lower end of the red shield, a separate raised white return and an
-    # arched service door beneath the transverse head bearing.
-    plate('tail','red',_sym([(0,2.40),(.358,2.40)])+[(.252,2.094),(-.252,2.094)],
-          .546,.555,.003)
-    hatch_arch=[(0,3.095),(.140,3.081),(.238,3.030),(.289,2.939),
-                (.290,2.853),(.202,2.418)]
-    for name,m,k,a,b in [('reveal','wine',1,.547,.564),('door','red',.932,.563,.574)]:
-        pts=_sym(hatch_arch)
-        plate(name,m,[(x*k,2.748+(y-2.748)*k) for x,y in pts],a,b)
-    q(hatch,'Hatch • wicket','white',(0,depth(.578),2.598),(.428,.009,.039),.003)
-    drum(hatch,'Hatch • key ferrule','brass',(0,depth(.583),2.856),.058,.010,'Y',16,.002)
-    drum(hatch,'Hatch • keyhole','void',(0,depth(.583)+.006,2.856),.038,.007,'Y',16)
+        return stamp(hatch,'Hatch • '+name,m,[(x,_lower(h)) for x,h in points],
+                     a/k,b/k,b=min(bevel,(b-a)*.38),seg=2)
+    def mirrored(outline):
+        return [(-x,z) for x,z in reversed(outline)]+outline
+    casing=mirrored([(.540,3.113),(.615,3.091),(.671,3.027),(.671,2.282),
+                     (.628,2.220),(.517,2.174),(.428,2.111)])
+    plate('double skin','red',casing,inside,back,.008)
+    # A stiff, stepped inner frame follows the panel's pressed perimeter.
+    # Make room for the fully stowed actuator bells at both sides.
     for s in (-1,1):
         def side(name,m,pts,a,b,bev=.006):
-            plate(name,m,[(s*x,z) for x,z in pts],a,b,bev)
-        side('dorsal horn','red',[(.106,2.093),(.251,2.093),(.466,2.814),(.629,2.902),
-             (.762,3.150),(.885,3.426),(.798,3.442),(.674,3.162),(.549,3.087),
-             (.342,3.056)],.532,.576,.011)
-        side('fork','white',[(.133,2.094),(.212,2.094),(.416,2.786),(.483,2.893),
-             (.598,2.925),(.777,3.263),(.657,3.134),(.568,3.067),(.361,3.023)],.571,.599,.006)
-        side('strut','gold',[(.351,2.908),(.441,2.923),(.487,3.031),(.406,3.053)],
-             .595,.611,.004)
-        drum(hatch,'Hatch • catch','black',(s*.415,depth(.611),2.978),.036,.010,'Y',12)
-        drum(hatch,'Hatch • screw','gold',(s*.415,depth(.611)+.006,2.978),.019,.007,'Y',8)
+            return plate(name,m,[(s*x,z) for x,z in pts],a,b,bev)
+        side('inner web','wine',[(.474,3.075),(.606,3.041),(.637,2.996),
+             (.637,2.284),(.530,2.200),(.458,2.200),(.573,2.364),
+             (.573,2.930)],inside-.016,inside+.003)
+        side('inner flange','steel',[(.079,2.180),(.090,2.874),(.146,3.038),
+             (.203,3.038),(.128,2.853),(.123,2.179)],inside-.010,inside+.001,.004)
+        # Rolled red side returns close the actuator cavity either side of
+        # the belts. They swing as one with the rear skin.
+        wing=.664 if modern else .650
+        width=.057 if modern else .064
+        wall=-.037 if modern else -.218
+        # Radius the left return around the shortened cross-pin, including
+        # its end cover, through the complete arc of the opening hatch.
+        bottom=[(wall,2.234)]
+        if s<0:
+            limit=.968 if modern else .977
+            bottom=[(v,3.172-sqrt(limit**2-(.551-v)**2))
+                    for v in (wall,.015,.116,.235,.333)]
+        sections=bottom+[(back,2.224),(back,3.042),(.371,3.062),
+                  (.297,2.985),(.245,2.668),(.181,2.610),(wall,2.595)]
+        stamp(hatch,'Hatch • flared return','red',[(v/k,_lower(z)) for v,z in sections],
+              *sorted((s*(wing-width/2),s*(wing+width/2))),'X',.013,2)
+        # Raised edge on the underside of the moving shutter.
+        q(hatch,'Hatch • rail','dark',(s*(wing-width*.52),.427/k,2.700),
+          (.021,.079/k,.559),.008)
+        side('outer reveal','wine',[(.355,3.054),(.568,3.048),(.625,2.994),
+             (.626,2.351),(.573,2.267),(.407,2.197),(.317,2.250),
+             (.411,2.598),(.416,2.926)],.560,.571,.003)
+        side('outer return','red',[(.367,3.041),(.562,3.035),(.611,2.986),
+             (.610,2.359),(.561,2.281),(.405,2.218),(.334,2.258),
+             (.425,2.600),(.429,2.926)],.567,.585,.006)
+        # Two short rectangular fairings accept the detached display pieces.
+        side('display pad','wine',[(.426,2.811),(.556,2.776),(.583,2.865),(.456,2.900)],
+              .579,.607,.005)
+        side('display face','red',[(.437,2.819),(.547,2.789),(.570,2.855),(.462,2.886)],
+              .604,.629,.006)
+    # The central panel seals the old toy-style bore.
+    arch=mirrored([(.160,3.031),(.269,3.007),(.330,2.958),(.353,2.900),
+                   (.346,2.635),(.236,2.285),(.162,2.211)])
+    plate('service gasket','wine',arch,.562,.576,.004)
+    plate('access panel','red',[(x*.946,2.65+(z-2.65)*.948) for x,z in arch],
+          .572,.597,.009)
+    q(hatch,'Hatch • latch sill','wine',(0,.598/k,2.450),(.413,.014/k,.056),.006)
+    q(hatch,'Hatch • flush latch','silver',(0,.607/k,2.450),(.371,.013/k,.025),.004)
+    q(hatch,'Hatch • locking bar','dark',(0,(inside+.001)/k,2.409),(.265,.012/k,.050),.006)
+    _props(hatch,modern)
+    return hatch
+
+
+def _carriage(p,s,modern):
+    """Follow the dome on the existing diagonal slide, independent of its swing."""
+    side='L' if s<0 else 'R'
+    bell=bpy.data.objects['Ape / shoulder '+side]
+    u=.272 if modern else .296
+    v=.342 if modern else .263
+    w=2.878
+    x=.806 if modern else 1.
+    y=.814 if modern else 1.
+    runner=joint(p,'Ape / shoulder carriage '+side,xyz(s*u,v,w),
+                 shift=bell['slide'],interval=bell['range'])
+    axis=.045 if modern else .025
+    out=axis+abs(bell['slide'][1])
+    # The top rail is a channel on the underside of the body, above the
+    # shoulder sweep. The shoe travels to the outside lip when extended.
+    def rail(a,b,c,d,h):
+        return [(s*r/x,t/y) for r,t in ((a,c-h),(b,d-h),(b,d+h),(a,c+h))]
+    stamp(p,'Carrier • paired guide','dark',rail(axis,out,v,.002,.035),3.136,3.155,'Z',.004)
+    stamp(p,'Carrier • sliding face','steel',rail(axis,out,v,.002,.018),3.130,3.138,'Z',.002)
+    q(runner,'Carrier • trolley','steel',(s*axis,v,3.120),(.044,.075,.022),.004)
+    q(runner,'Carrier • hanger','dark',(s*axis,v,3.014),(.037,.078,.215),.007)
+    drum(runner,'Carrier • trunnion','black',(s*axis,v,w),.079,.037,'X',18,.006)
+    drum(runner,'Carrier • end plate','steel',(s*(axis-.019),v,w),.045,.009,'X',16,.004)
 
 
 def trunk(p,elbow,arm):
@@ -210,3 +322,4 @@ def trunk(p,elbow,arm):
     _hatch(elbow,modern)
     for s in (-1,1):
         arm(elbow,s)
+        _carriage(elbow,s,modern)

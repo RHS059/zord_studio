@@ -49,6 +49,10 @@ class Rig:
         self.groups={n:list(getjoints(p)) for n,p in parts.items()}
         self.joints=sum(self.groups.values(),[])
         self.cloud={j:np.vstack([t[0][:,:3] for t in data[j].values()])[:,[0,2,1]]*[1,-1,1] for j in self.joints if data[j]}
+        # Loose display accessories never set actor height or flight clearance.
+        rack=bpy.data.objects.get('Ape / display props')
+        if rack:
+            for j in getjoints(rack):self.cloud.pop(j,None)
         self.rest={o:(V(o['rest']),Q()) for o in self.joints}
         self.gloves={n:bpy.data.objects[n+' glove'] for n in ('Ape','Wolf')}
         self.transfers={k for g in self.gloves.values() for k in getjoints(g)}

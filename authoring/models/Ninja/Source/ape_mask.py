@@ -4,7 +4,7 @@ The cap and its band ride the rotating crown spindle. The cheek guards,
 jaw and face stay on the telescoping head, below the spindle parting line.
 """
 from kit import *
-from ape import xyz, drum, orb, stamp
+from ape import xyz, drum, stamp
 
 
 def _loft(h, name, material, rows, smooth=False):
@@ -22,7 +22,7 @@ def _helmet(h):
     # The splayed tips of the crest stop just shy of the pair of crown pads.
     def turn(name, material, rows):
         _loft(h, name, material, [
-            [(r*sin(a), cy-d*cos(a), w) for a in (tau*i/28 for i in range(28))]
+            [(r*sin(a), cy-d*cos(a), w) for a in (tau*i/36 for i in range(36))]
             for w, r, cy, d in rows], True)
 
     turn('Crown • lacquer bowl', 'red', [
@@ -61,8 +61,8 @@ def _mantle(h, sliding):
     drum(h,'Collar','wine',(0,seat,(base+3.228)/2),
          rim-.027 if sliding else rim,3.228-base,'Z',24,.009)
     drum(h,'Collar • armor','red',(0,seat,3.222),rim+.003,.042,'Z',24,.008,1,rim-.024)
-    drum(h,'Head • neck','dark',(0,0,3.30),.245,.17,'Z',16)
-    drum(h,'Head • temple seal','rubber',(0,-.012,3.581),.275,.049,'Z',24)
+    drum(h,'Head • neck','dark',(0,0,3.30),.219,.17,'Z',20)
+    drum(h,'Head • temple seal','rubber',(0,0,3.581),.210,.049,'Z',24)
 
     # Lacquered, flaring nape. Its inset lower return continues to the ears.
     rows = [(3.212,.360,.318),(3.255,.350,.312),(3.442,.299,.276),
@@ -72,15 +72,15 @@ def _mantle(h, sliding):
     _loft(h,'Guard • nape','red',[
         [(r*sin(a), d*cos(a), z) for a in (-pi/2+i*pi/14 for i in range(15))]
         for z,r,d in rows], True)
-    drum(h,'Rear access','wine',(0,.278,3.456),.068,.032,'Y',16,.006)
-    drum(h,'Rear access • lock','dark',(0,.295,3.456),.041,.013,'Y',6,.003)
 
     for s in (-1,1):
         # The leading arris sweeps back around the ridged mandible.
         def cheek(w, outer, inner, v):
             if sliding:
                 outer = .316 if w<=3.24 else .288
-                v += .024
+                v += .054
+            else:
+                v += .030
             outline = [(inner,v), (outer-.020,v+.012), (outer,v+.041),
                        (outer,.104), (outer-.044,.169), (inner,.149)]
             return [(s*u,y,w) for u,y in outline]
@@ -90,103 +90,184 @@ def _mantle(h, sliding):
             cheek(3.602,.308,.202,-.218)])
         stamp(h,'Guard • cheek return','wine',[(s*u,w) for u,w in
             [(.180,3.237),(.244,3.410),(.246,3.597),(.214,3.597),
-             (.181,3.433),(.146,3.240)]],-.236,-.149,b=.005)
+             (.181,3.433),(.146,3.240)]],-.190,-.126,b=.005)
         stamp(h,'Guard • temple','red',[(s*u,w) for u,w in
             [(.250,3.428),(.308,3.446),(.315,3.598),(.252,3.598)]],
-            -.245,-.045,b=.012)
+            -.208,-.045,b=.012)
         # Embossed flutes follow the flare of the side guard.
         a,b = (.311,.289) if sliding else (.367,.313)
-        for y in (-.105,-.044,.017,.078):
+        for y in (-.093,-.037,.019,.075):
             rod(h,'Guard • flute','red',xyz(s*a,y,3.251),
                 xyz(s*b,y-.023,3.411),.011,8)
 
 
 def _jaw(h):
-    # A continuous gold channel. Narrow flutes between the ribs create real
-    # grooves and highlight breaks even with a plain, untextured material.
-    half = [(0,-.284,3.242),(.032,-.284,3.242),(.064,-.284,3.244),
-            (.093,-.283,3.254),(.116,-.282,3.276),(.134,-.281,3.305),
-            (.148,-.277,3.335),(.162,-.271,3.366),(.179,-.263,3.395),
-            (.198,-.253,3.423),(.211,-.244,3.453),(.219,-.236,3.486),
-            (.223,-.231,3.518)]
+    # Draw a compound curve beneath the chin, then up and back to the ears.
+    # Each stepped ring has its own local frame perpendicular to the curve.
+    half = [(0,-.267,3.251),(.031,-.265,3.251),(.062,-.260,3.254),
+            (.088,-.250,3.263),(.112,-.241,3.281),(.131,-.235,3.305),
+            (.147,-.230,3.334),(.163,-.222,3.362),(.179,-.212,3.391),
+            (.195,-.199,3.420),(.207,-.186,3.450),(.215,-.178,3.480),
+            (.220,-.173,3.512)]
     path = [V((-u,v,w)) for u,v,w in reversed(half[1:])] + list(map(V,half))
     rows = []
     for i,p in enumerate(path):
-        t = path[min(i+1,len(path)-1)] - path[max(0,i-1)]
+        t = (path[min(i+1,len(path)-1)] - path[max(0,i-1)]).normalized()
         normal = V((t.z,0,-t.x)).normalized()
-        for f,r in [(-.37,.033),(.37,.033),(.50,.026)]:
+        radial = t.cross(normal)
+        for f,r in [(-.48,.024),(-.37,.030),(-.24,.032),(.24,.032),(.37,.030),(.48,.024)]:
             if (not i and f<0) or (i==len(path)-1 and f>0):
                 continue
-            center = p+t*(f*.5)
-            rows.append([center + r*(normal*cos(a)+V((0,1,0))*sin(a))
-                         for a in (tau*j/8 for j in range(8))])
+            center = p.lerp(path[i+(1 if f>0 else -1)],abs(f))
+            rows.append([center + r*(normal*cos(a)+radial*sin(a))
+                         for a in (tau*j/12 for j in range(12))])
     _loft(h,'Jaw • rolled gilt trim','gold',rows,True)
 
 
-def _mask(h):
-    # A shallow wrap with cut-back temples. The nose, cheeks and mouth have
-    # individual facet normals so each plane catches the key independently.
-    sections = [(3.247,.084,-.273),(3.287,.115,-.303),(3.338,.134,-.315),
-                (3.408,.160,-.307),(3.473,.191,-.291),(3.530,.210,-.275),
-                (3.604,.220,-.273)]
-    _loft(h,'Face • forged mask','silver',[
-        [(k*r,v+dy,w) for k,dy in [(-1,.126),(-.930,.065),(-.68,.028),
-            (-.36,.006),(0,0),(.36,.006),(.68,.028),(.930,.065),(1,.126)]]
-        for w,r,v in sections])
+def _section(w,r,depths):
+    # Cross sections wrap the mask around the cheekbones. Positive depth
+    # runs towards the nose, with the outer stations returning to the ear.
+    half=[(r*u,-d,w) for u,d in zip((0,.19,.40,.61,.78,.91,1),depths)]
+    return [(-u,v,z) for u,v,z in reversed(half[1:])]+half
 
-    def facet(name, material, front, back=-.200, s=1):
-        pts = [(s*u,v,w) for u,v,w in front]
-        _loft(h,name,material,[pts,[(u,back,w) for u,v,w in pts]])
 
+def _cheeks(h):
+    # Convex chin, indented temples, and the undercut below the eye socket
+    # share one continuous surface. Two tight courses form the cheek crease.
+    sections = [
+        (3.253,.079,[.258,.257,.254,.249,.238,.214,.138]),
+        (3.275,.101,[.282,.281,.277,.266,.243,.210,.126]),
+        (3.308,.125,[.294,.291,.281,.266,.239,.198,.124]),
+        (3.339,.142,[.297,.295,.282,.256,.222,.191,.116]),
+        (3.374,.157,[.294,.287,.271,.235,.214,.193,.117]),
+        (3.405,.172,[.271,.262,.252,.235,.219,.187,.117]),
+        (3.448,.193,[.263,.259,.258,.252,.232,.196,.119]),
+        (3.465,.202,[.256,.257,.262,.260,.242,.202,.119]),
+        (3.483,.210,[.247,.248,.255,.255,.238,.196,.119]),
+        (3.492,.213,[.236,.239,.246,.242,.229,.192,.119]),
+        (3.502,.214,[.211,.215,.221,.220,.213,.184,.119]),
+        (3.511,.215,[.188,.187,.186,.181,.174,.162,.118]),
+        (3.593,.226,[.182,.181,.180,.174,.168,.159,.117])]
+    rows=[]
+    for i,(w,r,depths) in enumerate(sections):
+        row=_section(w,r,depths)
+        if i in (4,5,6):
+            # Oblique folds radiate out from the flared nasal wings.
+            row=[(u,v,z + (.033-.065*abs(u)/r) * (.62 if i!=5 else 1))
+                 for u,v,z in row]
+        if i in (8,9,10,11):
+            row=[(u,v,z+.022*(abs(u)/r)**3) for u,v,z in row]
+        if i==5:
+            # The chamfered cheek ridge dies out near the temples.
+            for dz,d in [(-.006,.002),(-.003,.006),(.001,-.010),(.006,-.012),(.012,-.006)]:
+                rows.append([(u,v+d*max(0,1-((abs(u)/r-.56)/.48)**2),z+dz)
+                             for u,v,z in row])
+        else:
+            rows.append(row)
+    _loft(h,'Face • cheeks','silver',rows,True)
+
+    # The brow has a hollow underside and a rolled forward edge that casts
+    # a shadow across both optical wells. The roots meet over the nasal keel.
+    rail=[(0,.308,3.530),(.019,.306,3.534),(.049,.296,3.549),
+          (.079,.286,3.559),(.109,.277,3.566),(.146,.261,3.569),
+          (.176,.241,3.565),(.199,.218,3.556),(.211,.193,3.544),
+          (.229,.156,3.529)]
+    rail=[(-u,d,w) for u,d,w in reversed(rail[1:])]+rail
+    _loft(h,'Brow • casting','silver',[
+        [(u,-.134,w+.005),(u,-d+.033,w-.006),(u,-d+.013,w-.005),
+         (u,-d+.003,w),(u,-d,w+.008),(u,-d+.006,w+.021),
+         (u,-d+.015,3.600),(u,-d+.021,3.605),(u,-.132,3.605)]
+        for u,d,w in rail],True)
+
+
+def _optics(h):
     for s in (-1,1):
-        # The eye is round under the long hood. Its top is hidden by the brow.
-        facet('Eye • recess','void',[
-            (.013,-.289,3.562),(.074,-.292,3.591),(.204,-.253,3.586),
-            (.192,-.250,3.532),(.140,-.274,3.497),(.057,-.296,3.499),
-            (.024,-.296,3.514)],s=s)
-        orb(h,'Eye • lens','ruby',(.106*s,-.286,3.542),(.045,.018,.043),14,6)
-        facet('Eye • lower lid','silver',[
-            (.020,-.315,3.531),(.073,-.306,3.515),(.142,-.289,3.518),
-            (.201,-.257,3.540),(.180,-.266,3.492),(.074,-.309,3.477),
-            (.032,-.315,3.491)],s=s)
-        facet('Brow • upper ridge','silver',[
-            (0,-.321,3.606),(.186,-.271,3.606),(.220,-.247,3.580),
-            (.137,-.299,3.564),(.057,-.320,3.551),(0,-.325,3.532)],s=s)
-        facet('Brow • temple','steel',[
-            (.157,-.283,3.576),(.213,-.249,3.579),(.220,-.242,3.496),
-            (.202,-.251,3.508),(.194,-.260,3.552)],s=s)
-        facet('Cheek • malar plane','silver',[
-            (.034,-.311,3.491),(.083,-.301,3.474),(.178,-.266,3.490),
-            (.192,-.254,3.448),(.152,-.280,3.401),(.061,-.313,3.453)],s=s)
-        facet('Cheek • lower plane','silver',[
-            (.059,-.311,3.444),(.153,-.280,3.394),(.135,-.286,3.355),
-            (.077,-.315,3.399)],s=s)
-        facet('Nose • bridge','silver',[
-            (0,-.326,3.553),(.022,-.317,3.560),(.035,-.321,3.462),
-            (.083,-.319,3.395),(.052,-.344,3.410),(0,-.348,3.438)],s=s)
-        facet('Nose • flare','steel',[
-            (.020,-.317,3.518),(.034,-.313,3.493),(.085,-.319,3.392),
-            (.050,-.340,3.416),(.030,-.326,3.470)],s=s)
-        facet('Nose • vent','void',[
-            (.014,-.346,3.407),(.030,-.345,3.415),(.052,-.338,3.397),
-            (.021,-.346,3.396)],back=-.302,s=s)
-    facet('Nose • tip','silver',[
-        (0,-.348,3.440),(.026,-.348,3.427),(.014,-.346,3.393),
-        (-.014,-.346,3.393),(-.026,-.348,3.427)])
-    facet('Muzzle','silver',[
-        (-.083,-.320,3.396),(.083,-.320,3.396),(.115,-.306,3.362),
-        (.083,-.317,3.336),(-.083,-.317,3.336),(-.115,-.306,3.362)])
-    facet('Mouth','void',[
-        (-.068,-.322,3.336),(-.034,-.327,3.347),(.034,-.327,3.347),
-        (.068,-.322,3.336),(.031,-.326,3.328),(-.031,-.326,3.328)])
-    facet('Chin','silver',[
-        (-.083,-.316,3.325),(-.038,-.332,3.329),(.038,-.332,3.329),
-        (.083,-.316,3.325),(.065,-.320,3.280),(-.065,-.320,3.280)])
+        # Recess the interior behind a curved, metallic orbital lip.
+        path=[(.030,.243,3.516),(.048,.249,3.503),(.083,.255,3.496),
+              (.111,.254,3.496),(.137,.248,3.501),(.166,.231,3.509),
+              (.189,.210,3.521),(.202,.191,3.537),(.207,.175,3.559)]
+        _loft(h,'Eye • cowl','silver',[
+            [(s*u,-.137,w-.027),(s*u,-d+.013,w-.021),
+             (s*u,-d,w-.007),(s*u,-d,w-.003),(s*u,-d+.005,w+.001),
+             (s*u,-d+.020,w+.002),(s*u,-.136,w-.004)]
+            for u,d,w in path],True)
+        socket=[(.012,.217,3.549),(.030,.220,3.510),(.069,.223,3.482),
+                (.135,.220,3.482),(.182,.202,3.492),(.216,.172,3.533),
+                (.221,.160,3.583),(.113,.210,3.596),(.021,.216,3.578)]
+        _loft(h,'Eye • well','void',[
+            [(s*u,-d+off,w) for u,d,w in socket] for off in (0,.041)])
+        # Concentric, parallel optical axes. The red lens is seated inside
+        # the turned ferrule, behind both the brow and the lower eyelid.
+        def turn(name,mat,contour):
+            _loft(h,name,mat,[
+                [(.102*s+r*cos(a),-d,3.531+r*sin(a))
+                 for a in (tau*i/20 for i in range(20))]
+                for r,d in contour], True)
+        turn('Eye • bezel','black',[(.034,.202),(.034,.226),
+             (.030,.233),(.026,.235),(.022,.232)])
+        turn('Eye • optic','ruby',[(.021,.228),(.021,.234),
+             (.018,.238),(.014,.241),(.008,.243),(.003,.244)])
+
+
+def _nose(h):
+    # Double ridge with a rising tip and inset triangular vents. The full
+    # depth is confined to the center of the tapered wrist pocket.
+    _loft(h,'Nose • bridge','silver',[
+        _section(w,r,d) for w,r,d in [
+        (3.387,.058,[.303,.302,.300,.297,.294,.277,.213]),
+        (3.397,.077,[.326,.325,.321,.312,.302,.285,.212]),
+        (3.409,.079,[.342,.341,.334,.326,.316,.300,.217]),
+        (3.419,.070,[.348,.347,.341,.329,.312,.282,.216]),
+        (3.433,.058,[.343,.342,.334,.313,.288,.261,.214]),
+        (3.455,.044,[.329,.328,.318,.294,.266,.241,.210]),
+        (3.494,.033,[.306,.304,.292,.271,.252,.231,.193]),
+        (3.526,.032,[.294,.293,.288,.269,.247,.223,.180]),
+        (3.549,.036,[.291,.291,.283,.270,.249,.226,.181]),
+        (3.576,.032,[.278,.277,.271,.264,.247,.229,.181])]],True)
+    for s in (-1,1):
+        def vent(k,d):
+            outline=[(.020,3.398),(.055,3.395),(.060,3.398),(.050,3.408),
+                     (.032,3.418),(.027,3.417),(.018,3.404)]
+            return [(s*(.038+(u-.038)*k),-d+.51*(u-.038)-.77*(w-3.404),
+                     3.404+(w-3.404)*k) for u,w in outline]
+        _loft(h,'Nose • rim','steel',[vent(1.32,.314),vent(1.18,.332),
+               vent(1.07,.334),vent(.97,.334),vent(.87,.331)],True)
+        _loft(h,'Nose • vent','void',[vent(.91,.327),vent(.91,.333)])
+
+
+def _mouth(h):
+    # Project the muzzle beyond the cheek fold and return both lips to
+    # the corners. The dark opening is set in the gap between the rolls.
+    _loft(h,'Muzzle • upper','silver',[
+        _section(w,r,d) for w,r,d in [
+        (3.341,.083,[.309,.310,.308,.301,.288,.272,.226]),
+        (3.348,.087,[.321,.322,.320,.308,.289,.270,.222]),
+        (3.356,.091,[.319,.322,.316,.304,.286,.264,.218]),
+        (3.367,.092,[.306,.315,.311,.293,.271,.254,.224]),
+        (3.389,.084,[.298,.308,.300,.289,.272,.257,.215]),
+        (3.403,.068,[.295,.296,.291,.280,.268,.251,.217])]],True)
+    corners=[(-.070,3.332),(-.050,3.341),(-.021,3.344),
+             (.021,3.344),(.050,3.341),(.070,3.332),
+             (.056,3.328),(.024,3.330),(-.024,3.330),(-.056,3.328)]
+    _loft(h,'Mouth • opening','void',[
+        [(u,-d+3.35*u*u,w) for u,w in corners] for d in (.307,.250)])
+    _loft(h,'Chin • lower','silver',[
+        _section(w,r,d) for w,r,d in [
+        (3.269,.065,[.266,.264,.262,.257,.252,.242,.217]),
+        (3.285,.075,[.302,.302,.296,.288,.278,.263,.202]),
+        (3.296,.084,[.316,.315,.309,.295,.279,.255,.216]),
+        (3.311,.080,[.306,.306,.301,.290,.271,.250,.212]),
+        (3.322,.078,[.316,.316,.311,.299,.283,.259,.215]),
+        (3.328,.079,[.319,.317,.313,.301,.282,.268,.224]),
+        (3.332,.076,[.311,.311,.307,.301,.284,.270,.214])]],True)
 
 
 def head(p):
     h = joint(p,'Ape / head',xyz(0,0,3.17))
     _helmet(h)
     _mantle(h, abs(p['pivot'][1]) < .4)
-    _mask(h)
+    _cheeks(h)
+    _optics(h)
+    _nose(h)
+    _mouth(h)
     _jaw(h)

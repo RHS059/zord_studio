@@ -177,7 +177,7 @@ def arm(root,modern):
                 leg['slide']=list(V(leg['slide'])+V((0,0,.247)))
     # Two bearing cheeks support the rotating pin, with a small shadow line.
     sign=-1 if ape else 1
-    width=(.354 if modern else .42) if ape else (.414 if modern else .511)
+    width=(.028 if modern else .005) if ape else (.414 if modern else .511)
     center=V((px+(0 if ape else .055),py,pz))
     shaft=.141 if modern else .159
     # Sink the Ape's front cap behind the white piping. The gold belt
@@ -196,7 +196,10 @@ def arm(root,modern):
     depth=front+.099 if ape else .812
     pocket=center+V(((.812-depth)*.5,0,0))
     bore(cyl(root,'Bushing clearance','black',pocket,shaft+.009,.812+depth,'X',20),upper)
-    bore(cyl(root,'Rim clearance','black',pocket,.211,.812+depth,'X',20),lower)
+    # Only the front cheeks surround this shorter pin. The stowed Ape
+    # fists now sit behind it, so do not drill into those moving castings.
+    rim_stock=[o for o in lower if o.parent==j or not ape]
+    bore(cyl(root,'Rim clearance','black',pocket,.211,.812+depth,'X',20),rim_stock)
     cyl(j,'Elbow spindle','steel',axis,shaft,span+.013,'X',20,.009)
     box(j,'Spindle foot','dark',center+V((-.094 if ape else 0,.067,-.178)),
         (.184 if ape else .42,.194,.211),.023)
@@ -205,6 +208,7 @@ def arm(root,modern):
         ring(root,'Elbow • rolled eye','gold' if ape else 'blue',cc,shaft+.0035,.198,.091)
         cyl(j,'Elbow • axle','steel',cc,.103,.119,'X',16,.006)
         cyl(j,'Elbow • flush lock','dark',cc+V((off*.057,0,0)),.065,.016,'X',6,.003)
+        if ape and off>0: cyl(j,'Elbow • bearing cover','gold',cc+V((.074,0,0)),.107,.025,'X',24,.007)
 
     if modern and ape:
         # Deep, broad helmet pocket inside the folded forearm. The head
@@ -232,20 +236,8 @@ def arm(root,modern):
             xx,yy=[(max(p[k] for p in pts)+min(p[k] for p in pts))*.5 for k in (0,1)]
             for o in geo(hip):
                 if o.name.startswith(('Satin piston','Shrouded piston','Piston guide','Calf • slide','Calf • inset')):
-                    mapv(o,lambda x,y,z:(xx+(x-xx)*.715,yy+(y-yy)*.715,z-max(0,z-7.15)*(.23 if modern else .46)))
-            bore(cyl(shin,'Calf • piston race','dark',(xx,yy,7.121),.220 if modern else .250,1.014,'Z',16,.011),[o for o in geo(shin) if o.name.startswith(('Scarlet greave','Greave • lip','Greave • collar inset','Patellar rim','Knee recess'))])
-            a=bpy.data.objects['Ape / shoulder '+side]
-            b=bpy.data.objects['Ape / forearm '+side]
-            shape=next(o for o in geo(a) if o.name.startswith('Upper piston'))
-            pts=[v.co+anchor(shape) for v in shape.data.vertices]
-            xx,yy=[(max(p[k] for p in pts)+min(p[k] for p in pts))*.5 for k in (0,1)]
-            for o in geo(a):
-                if o.name.startswith('Upper piston'):
-                    mapv(o,lambda x,y,z:(xx+(x-xx)*.66,yy+(y-yy)*.66,z+.012))
-            for o in geo(b):
-                if o.name.startswith(('Vambrace','Bracelet')):
-                    mapv(o,lambda x,y,z:(x,y,z+.155*min(1,max(0,(5.96-z)/.34))))
-            bore(cyl(b,'Forearm • slide race','dark',(xx,yy,5.714),.112 if modern else .127,.57,'Z',14,.009),[o for o in geo(b) if o.name.startswith(('Vambrace','Bracelet'))])
+                    mapv(o,lambda x,y,z:(xx+(x-xx)*.715,yy+(y-yy)*.715,z))
+            bore(cyl(shin,'Calf • piston race','dark',(xx,yy,7.337),.220 if modern else .250,1.488,'Z',16,.011),[o for o in geo(shin) if o.name.startswith(('Scarlet greave','Greave • lip','Greave • collar inset','Patellar rim','Knee recess'))])
     elif modern:
         # The two fixed shoulder shafts now run in longitudinal recesses
         # in the moving cuff. The outer cheek remains continuous.

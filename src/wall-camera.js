@@ -24,12 +24,12 @@ export function wallCamera(r,shot){
   // tracking shot on the opposite wall with a lower, faster lens.
   const u=smoothstep(f,begin,release)
   const hem=side*(wallSet.x-1.16)
-  const rail=left?3.57+.112*(f-begin):3.63+.352*(f-begin)
+  const rail=left?3.20+.112*(f-begin):3.63+.352*(f-begin)
   const y=lerp(rail,center.y,.18)
   const focus=V(lerp(center.x,hem,.78),y,center.z*.4)
   if(left){
    const from=V(-8.22-2.92*u,y+1.26+.34*u,5.38-.36*u)
-   return frame('ape-climb',from,focus,46+4.22*u,-4.75+5.84*u,.76,wallSet.x-.55)
+   return frame('ape-climb',from,focus,49+4.22*u,-4.75+5.84*u,.76,wallSet.x-.55)
   }
   const from=V(6.62+2.68*u,Math.max(.49,y-1.85+.81*u),7.25+.37*u)
   return frame('wolf-run',from,focus,48+3*u,5.4-4.6*u,.64)

@@ -31,10 +31,15 @@ def apply(n,u,rig,f,d,a):
             knee=cycle([19,23,27,24,20,15,17,30,47,60,66,63,49,31,23,19],p)
             tuck=cycle([.046,.10,.20,.24,.20,.13,.075,.085,.155,.20,.25,.25,.18,.09,.052,.04],p)
             bend('Ape / hip '+side,hip-tilt,'Y')
-            bend('Ape / shin '+side,knee,'Y',tuck)
+            # The moving lower leg has a separate journal and short damper.
+            bend('Ape / knee '+side,knee,'Y')
+            bend('Ape / shin '+side,0,'Y',.15*tuck)
             # Contralateral swing, elbow already flexing as the shoulder returns.
             bend('Ape / shoulder '+side,33*cos(tau*(p+.06))-13,'Y')
-            bend('Ape / forearm '+side,-62+9*cos(tau*(p+.1)),'Y')
+            bend('Ape / forearm '+side,-54+14*cos(tau*(p+.1)),'Y')
+            # Roll toward the chest as each fist reaches the top of its arc.
+            sign=1 if side=='R' else -1
+            bend('Ape / swivel '+side,sign*(23-19*cos(tau*(p+.035))),'Z')
         flight=(t*2+.217)%1
         air=.088*max(0,1-((flight-.99+.5)%1-.5)**2/.217**2)
     elif n=='Frog':
@@ -77,10 +82,10 @@ def windup(n,u,rig,f):
         return x*x*(3-2*x)
     j={o.name:o for o in rig.groups[n]}
     root=parts[n];v,q=u[root]
-    def bend(name,angle,tuck=0):
+    def bend(name,angle,tuck=0,axis=None):
         k=j[name];l,r=u[k]
         if tuck:l=l-Vector((0,0,tuck))
-        u[k]=(l,Matrix.Rotation(radians(angle),3,'Y' if n=='Ape' else 'X').to_quaternion()@r)
+        u[k]=(l,Matrix.Rotation(radians(angle),3,axis or ('Y' if n=='Ape' else 'X')).to_quaternion()@r)
     low=rig.box(n,u)[0].z
     if n=='Ape':
         coil=ramp(147,161)*(1-ramp(161,167))
@@ -92,9 +97,13 @@ def windup(n,u,rig,f):
         for side in ('L','R'):
             knee=19 if side=='R' else 34
             bend('Ape / hip '+side,-20*coil-knee*knees-pitch)
-            bend('Ape / shin '+side,20*coil+48*knees,.294*coil+.118*knees)
+            bend('Ape / knee '+side,20*coil+48*knees)
+            bend('Ape / shin '+side,0,.039*coil+.018*knees)
             bend('Ape / shoulder '+side,21*coil-144*reach)
-            bend('Ape / forearm '+side,-35*coil-38*reach)
+            bend('Ape / forearm '+side,-48*coil-43*reach)
+            # Return to the keyed axial seat before the hands start to slide.
+            roll=22*coil+56*ramp(162,174)*(1-ramp(178,189))
+            bend('Ape / swivel '+side,roll if side=='R' else -roll,axis='Z')
         v=v+Vector((0,.237*coil,0))
         contact=1-ramp(166,169)
     else:

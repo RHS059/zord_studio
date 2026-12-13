@@ -15,7 +15,7 @@ Drag to orbit, zoom to inspect a joint, and scrub the timeline in either directi
 | Workshop | Try this |
 | --- | --- |
 | [Ninja](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#assembly) | Inspect Frog, Bear, [Red Ape](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#ape), Wolf and Crane individually, then dock [Falcon](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#falcon) on the backplate. |
-| [Red Ape](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#ape) | Switch between the standing suit and [right arm](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#ape-arm). Use **Arms** in the assembly timeline to see the wrist and shoulder lock into place. |
+| [Red Ape](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#ape) | Choose **Right** or **Left** to bend the elbow and knee or turn the forearm. Toggle **Back swords** on the standing suit. Inspect the [right arm](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#ape-arm). Use **Arms** in the assembly timeline to see the wrist and shoulder lock into place. |
 | [Mastodon](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#mastodon) | Follow the fold in **Solo**. Select **With Ninja** to compare [replacement arms](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#ninja-arms) with [shoulder cannons](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#ninja-cannons) above Ape and Wolf. |
 | [Red Dragon](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#dragon-flight) | Follow the flight cycle, inspect the [transformation](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#dragon) and compare the [Warrior](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#warrior) stance. |
 | [Firebird](https://ninja-viewer.chirpy-zebra-8146.chatgpt.site/#firebird) | Use **Perch** and **Soar** on either detailed finish. Compare the wing hinges with the armor at Thunder's waist. |
@@ -80,6 +80,7 @@ node src/test-mastodon-camera.mjs
 node src/test-mastodon-film.mjs
 node src/test-mastodon-cues.mjs
 node src/test-ape-suit.mjs
+node src/test-ape-pose.mjs
 node src/test-bear-face.mjs
 node src/test-dragon-bay.mjs
 node src/test-donor-parts.mjs

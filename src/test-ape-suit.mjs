@@ -8,7 +8,11 @@ import {inflateSync} from 'node:zlib'
 import {AnimationMixer,Box3,DoubleSide,Quaternion,Raycaster,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {stageViews} from './scene.mjs'
+import {compileTimeline} from './timeline.mjs'
+import {choreography} from './choreography.js'
 
+const timeline=JSON.parse(readFileSync('src/timeline.json'))
+const reel=compileTimeline(timeline)
 const catalog=JSON.parse(readFileSync('src/scene-index.json'))
 const chunks=catalog.packs.map(k=>inflateSync(readFileSync('dist/models/'+k)))
 const position=o=>new Vector3().setFromMatrixPosition(o.matrixWorld)
@@ -20,9 +24,12 @@ async function load(key){
  data.materials=data.materials.map(()=>({}))
  const {scene,animations}=await new GLTFLoader().register(plugin).parseAsync(data,'')
  const find=name=>scene.getObjectByName(name)
- const ape=find('Ape'),glove=find('Ape_glove'),suit=[],digest=createHash('sha256')
+ const ape=find('Ape'),glove=find('Ape_glove'),rack=find('Ape__display_props')
+ assert.equal(rack?.visible,false,key+' loose props must start unmounted')
+ for(const side of 'LR')assert.equal(find('Ape__red_prop_'+side)?.parent,rack,key+' prop '+side)
+ const suit=[],digest=createHash('sha256')
  function collect(o){
-  if(o===glove)return
+  if(o===glove||o===rack)return
   if(o.isMesh){
    suit.push(o)
    digest.update(o.geometry.attributes.position.array)
@@ -35,7 +42,62 @@ async function load(key){
  if(animations.length)mixer.clipAction(animations.find(a=>a.name==='Combine')).play()
  const sample=f=>{mixer.setTime(f/24);scene.updateMatrixWorld(true)}
  sample(0)
- return {key,find,ape,glove,suit,sample,hash:digest.digest('hex')}
+ return {key,find,ape,glove,rack,suit,sample,scene,animations,hash:digest.digest('hex')}
+}
+
+// The angular channels must carry whole downstream parts. Measure the
+// knuckles and rotating cuff in their local coordinates, independent of pose.
+function envelope(node){
+ const bounds=new Box3(),pin=node.matrixWorld.clone().invert(),point=new Vector3()
+ node.traverseVisible(o=>{
+  if(!o.isMesh)return
+  const vertices=o.geometry.attributes.position,relative=pin.clone().multiply(o.matrixWorld)
+  for(let i=0;i<vertices.count;i++){
+   point.fromBufferAttribute(vertices,i).applyMatrix4(relative)
+   if(point.y>-.05)bounds.expandByPoint(point) // exclude the bearing inside the cuff
+  }
+ })
+ return bounds.getSize(point)
+}
+function checkMechanism({key,find,sample,scene,animations,rack}){
+ const limbs=[...'LR'].map(side=>{
+  const joint=n=>find('Ape__'+n+'_'+side)
+  const arm=joint('forearm'),swivel=joint('swivel'),hand=joint('hand'),knee=joint('knee'),shin=joint('shin')
+  assert.equal(arm.parent,joint('shoulder'))
+  assert.equal(swivel.parent,arm)
+  assert.equal(hand.parent,swivel)
+  assert.equal(knee.parent,joint('hip'))
+  assert.equal(shin.parent,knee)
+  assert.equal(joint('socket_shutter').parent,shin)
+  // The old fists measured .202 × .242 in Classic, .155 × .196 in Modern.
+  const size=envelope(hand)
+  assert.ok(size.x>(key==='asset' ? .30 : .24)&&size.z>(key==='asset' ? .33 : .27),
+   key+' fist '+side+' too narrow '+size.toArray())
+  return {arm,swivel,hand,knee,shin,fork:joint('fork'),peaks:[0,0,0]}
+ })
+ function inspect(f){
+  assert.equal(rack.visible,false,key+' props in motion at '+f)
+  for(const {arm,swivel,knee,fork,peaks} of limbs){
+   const angle=[arm.rotation.z,Math.abs(swivel.rotation.y),-knee.rotation.z]
+   for(let i=0;i<3;i++){
+    const degrees=angle[i]*180/Math.PI
+    assert.ok(degrees>=-.02&&degrees<=[105,90,90][i]+.02,key+' out of range at '+f+': '+degrees)
+    peaks[i]=Math.max(peaks[i],degrees)
+   }
+   assert.ok(arm.position.distanceTo(fork.position)<.0001,key+' elbow detached at '+f)
+  }
+ }
+ for(let f=0;f<=330;f+=.5){sample(f);inspect(f)}
+ for(const {arm,swivel,knee,peaks} of limbs){
+  assert.ok(peaks[0]>60&&peaks[1]>50&&peaks[2]>60,key+' absent gait channel '+peaks)
+  for(const j of [arm,swivel,knee])assert.ok(j.quaternion.angleTo(identity)<.002,key+' unlocked '+j.name)
+ }
+ const run=choreography(scene,timeline,animations)
+ for(let f=1076;f<=1145;f+=.25){
+  const shot=reel.at(f/24)
+  run(shot,shot.clock);scene.updateMatrixWorld(true)
+  inspect(f)
+ }
 }
 
 // Probe both sleeve halves directly in the seated mesh. The axes below are
@@ -68,7 +130,7 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  assert.equal(actor.hash,poser.hash,key+' movie and poser use different suit geometry')
  assert.ok(poser.find('Ape_elbow').userData.motion.some(m=>m.key==='elbowR'&&m.r[0]===-1))
  const hatch=find('Ape__dorsal_hatch'),head=find('Ape__head')
- const sliders=['hand','forearm','shoulder','shin'].flatMap(j=>['L','R'].map(s=>find('Ape__'+j+'_'+s)))
+ const sliders=['hand','forearm','shoulder','shin','bicep','piston','fork','socket_shutter','shoulder_carriage'].flatMap(j=>['L','R'].map(s=>find('Ape__'+j+'_'+s)))
  const dimensions=()=>suit.reduce((b,o)=>b.expandByObject(o,true),new Box3()).getSize(new Vector3())
  sample(120)
  const standing=dimensions(),starts=sliders.map(o=>o.position.clone())
@@ -79,7 +141,7 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  }
  assert.ok(position(head).y>position(ape).y+1.3&&position(glove).distanceTo(position(ape))>5)
  const joints=[]
- ape.traverse(o=>joints.push({o,p:o.position.clone(),q:o.quaternion.clone()}))
+ ape.traverseVisible(o=>joints.push({o,p:o.position.clone(),q:o.quaternion.clone()}))
  const snapshot=()=>joints.flatMap(({o})=>o.matrixWorld.elements)
  const checkpoints=new Map()
  let previousGap=Infinity
@@ -114,7 +176,7 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  sliders.forEach((o,i)=>{
   const travel=starts[i].distanceTo(o.position)
   const shoulder=key==='asset'?Math.hypot(.261,.625):Math.hypot(.340,.548)
-  const expected=[.31,.483,shoulder,key==='asset' ? .675 : .502][i>>1]
+  const expected=[.297,.363,shoulder,key==='asset' ? .675 : .502,.121,.242,.363,.210,shoulder][i>>1]
   assert.ok(Math.abs(travel-expected)<.005,key+' '+o.name+' stroke '+travel)
   assert.ok(o.position.distanceTo(poser.find(o.name).position)<.002,key+' unseated '+o.name)
  })
@@ -124,6 +186,7 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
   const expected=checkpoints.get(f)
   assert.ok(snapshot().every((v,i)=>Math.abs(v-expected[i])<.00001),key+' seek drift at '+f)
  }
+ checkMechanism(actor)
  const tris=suit.reduce((n,o)=>n+o.geometry.index.count/3,0)
  console.log(key,poseKey,tris,'suit triangles, 421 samples, min radial clearance over nominal pin',clearance.toFixed(5))
 }

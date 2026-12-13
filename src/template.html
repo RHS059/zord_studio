@@ -313,11 +313,11 @@ body.city :is(nav,aside).panel{background:#fffffff2;border-color:#ffffff8a;box-s
 #falconStates{background:#edf0f2;gap:2px;padding:3px;border-radius:6px}
 #falconStates button{flex:1;padding-inline:5px;height:31px}
 #falconRanges{gap:26px;grid-column:1/-1;grid-row:2}
-#falconRanges label{display:grid;grid-template-columns:auto 1fr;flex:1;min-width:0;align-items:baseline;font-size:12px;font-weight:600;gap:1px}
-#falconRanges output{text-align:right;font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums}
-#falconRanges input{appearance:none;grid-column:1/-1;border:0;margin:0;min-width:0;outline-offset:0;width:100%;height:23px;touch-action:none;background:linear-gradient(to right,#30343b var(--fill,0%),#d9dde1 var(--fill,0%)) center / 100% 3px no-repeat}
-#falconRanges input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:2px solid var(--k);background:var(--y);border-radius:3px}
-#falconRanges input::-moz-range-thumb{width:10px;height:10px;border-radius:2px;background:var(--y);border:2px solid var(--k)}
+:is(#falconRanges,#apeJoints) label{display:grid;grid-template-columns:auto 1fr;flex:1;min-width:0;align-items:baseline;font-size:12px;font-weight:600;gap:1px}
+:is(#falconRanges,#apeJoints) output{text-align:right;font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums}
+:is(#falconRanges,#apeJoints) input{appearance:none;grid-column:1/-1;border:0;margin:0;min-width:0;outline-offset:0;width:100%;height:23px;touch-action:none;background:linear-gradient(to right,#30343b var(--fill,0%),#d9dde1 var(--fill,0%)) center / 100% 3px no-repeat}
+:is(#falconRanges,#apeJoints) input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:2px solid var(--k);background:var(--y);border-radius:3px}
+:is(#falconRanges,#apeJoints) input::-moz-range-thumb{width:10px;height:10px;border-radius:2px;background:var(--y);border:2px solid var(--k)}
 #falconDeck .falconActions button{border:1px solid var(--line)}
 #falconDeck #falconHead,#falconDeck #falconZoom{min-width:86px}
 .tipOptions{position:relative}
@@ -413,7 +413,7 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 #familyStudio{position:fixed;inset:var(--familyHeight) 0 0;z-index:20;background:#f5f6f8}
 #familyStudio iframe{display:block;height:100%;width:100%;border:0}
 #familyStatus{position:absolute;inset:0;display:grid;place-items:center;background:#f5f6f8;text-align:center;padding:20px}
-.usingStudio>:is(header,main,footer,#falconDeck){visibility:hidden}
+.usingStudio>:is(header,main,footer,#falconDeck,#apeDeck){visibility:hidden}
 :is(.film,.cinematic) #familyBar{display:none}
 @media(max-height:550px) and (orientation:landscape){body{--familyHeight:32px}#familyBar button{font-size:12px;padding-inline:14px}nav.panel,aside.panel{max-height:calc(100% - 6px);overflow-y:auto}}
 @media(max-width:720px) and (orientation:portrait){body{--familyHeight:38px}.posing{--sheet:min(44dvh,412px)}}
@@ -485,6 +485,36 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 }
 @media(max-height:460px) and (orientation:landscape) and (min-width:550px) and (max-width:645px){
  .cinematic:not(.film) #filmPicker{top:10px;left:128px;height:42px}
+}
+/* The standing Ape keeps its assembly timeline and edits one side at a time. */
+#apeDeck{display:grid;grid-template-columns:auto minmax(0,620px) auto auto;align-items:center;justify-content:center;gap:clamp(12px,2vw,30px);padding:8px 20px 6px;border-top:1px solid var(--line)}
+#apeDeck button{height:32px;padding:0 10px;font-size:12px;font-weight:620;white-space:nowrap;gap:6px}
+#apeSides{display:flex;gap:3px;padding:3px;border-radius:6px;background:#edf0f2}
+#apeSides button{flex:1;height:28px}
+#apeJoints{display:flex;gap:clamp(14px,2vw,32px);min-width:0}
+#apeReset{border:1px solid var(--line)}
+#apeProps svg{height:16px;width:16px}
+#apeProps[aria-pressed=false] path{display:none}
+#apeProps[aria-pressed=true] svg{color:var(--y)}
+@media(max-height:700px) and (orientation:landscape){
+ body:has(#apeDeck:not([hidden])) nav.panel{max-height:calc(100% - 8px);overflow-y:auto}
+ body:has(#apeDeck:not([hidden])) nav button{height:clamp(28px,7dvh,45px)}
+}
+@media(max-width:830px),(max-height:590px) and (orientation:landscape){
+ #apeDeck{gap:8px;padding:5px 10px 2px}
+ #apeDeck button{font-size:11px;padding:0 6px}
+ #apeJoints{gap:12px}
+ #apeJoints label,#apeJoints output{font-size:11px}
+}
+@media(max-width:615px){
+ #apeDeck{grid-template-columns:1fr auto auto;gap:4px 8px;padding-inline:12px}
+ #apeJoints{grid-area:2/1/3/-1;gap:16px}
+ #apeSides button{height:25px}
+ #apeDeck button{padding-inline:8px}
+}
+@media(max-height:590px) and (orientation:landscape){
+ #apeJoints input{height:18px}
+ #apeDeck{padding-block:2px}
 }
 /* The same mastodon moves between the turntable, the joined pose and the two films. */
 #mastDeck,body:not(.atMastodon) :is(#mastSolo,#mastJoined),.atMastodon :is(nav,#transformMode,#poseMode,#dockFalcon){display:none}
@@ -614,6 +644,19 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 </div></section>
 <div id="loading" role="status"><svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><path d="M2 4h6l8 7 8-7h6v5L16 21 2 9zm0 10 14 12 14-12v6L16 32 2 20zM11 1h10l-5 5z" transform="translate(0 -1)"/></svg><div id="fetchText">Loading models…</div><progress id="fetchProgress" max="1" aria-label="Loading 3D view"></progress><button id="retry" hidden>Try again</button></div>
 </main>
+<section id="apeDeck" aria-label="Red Ape joints" hidden>
+<div id="apeSides" role="group" aria-label="Ape side">
+<button id="apeR" aria-pressed="true">Right</button>
+<button id="apeL" aria-pressed="false">Left</button>
+</div>
+<div id="apeJoints">
+<label>Elbow<output id="apeElbowValue" for="apeElbow"></output><input id="apeElbow" type="range" min="0" max="105" value="0" data-label="elbow bend"></label>
+<label title="Rotate the forearm">Twist<output id="apeTwistValue" for="apeTwist"></output><input id="apeTwist" type="range" min="-90" max="90" value="0" data-label="forearm twist"></label>
+<label>Knee<output id="apeKneeValue" for="apeKnee"></output><input id="apeKnee" type="range" min="0" max="90" value="0" data-label="knee bend"></label>
+</div>
+<button id="apeProps" aria-pressed="false" title="Show the removable pair on the back"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg>Back swords</button>
+<button id="apeReset" title="Reset the Red Ape joints and accessories">Reset all</button>
+</section>
 <footer>
 <button id="go" aria-label="Play film" title="Play or pause the running start and transformation (Space)"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg><span id="playLabel">Play film</span></button>
 <button id="studioPlay" aria-label="Play transformation in this view" title="Play transformation in this view"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg>Animate</button>

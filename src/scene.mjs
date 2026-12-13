@@ -12,6 +12,11 @@ export function stageViews(catalog, key, volumes) {
  if(scene.bufferViews.length!==ids.length)throw Error('Unexpected scene layout')
  const plugin=()=>({
   name:'StageViews',
+  afterRoot({scene}){
+   // Optional accessories are enabled explicitly by the standalone Ape view.
+   const rack=scene.getObjectByName('Ape__display_props')
+   if(rack)rack.visible=false
+  },
   async loadBufferView(i){
    const a=view(ids[i])
    if(scene.bufferViews[i].byteLength!==a.byteLength)throw Error('Unexpected view size')

@@ -115,7 +115,12 @@ def build_master(ns,snap):
                     for m in moves[j]:
                         if 'travelLimit' in m:exp=f"max({base-m['travelLimit']:.10g},{exp})"
                 add_driver(j,path,axis,exp,sources,rig)
-    # Hide only the late-deploying body bushings during transformation.
+    # Keep the optional display pair off for the whole transformation.
+    rack=O.get('Ape / display props')
+    if rack:
+        for o in rack.children_recursive:
+            if o.type=='MESH':o.hide_viewport=o.hide_render=True
+    # Hide the late-deploying body bushings during transformation.
     # No meshes on the hands are hidden, substituted or scaled.
     def visible(mesh,expr):
         for channel in ['hide_viewport','hide_render']:

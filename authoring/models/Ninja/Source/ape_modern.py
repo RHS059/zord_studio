@@ -46,7 +46,7 @@ def shape_armor(root):
                 else:
                     v*=.814
                     u*=.806
-            elif parent.startswith(('Ape / shoulder','Ape / forearm','Ape / hand')):
+            elif parent in ('Ape / shoulder L','Ape / shoulder R'):
                 u*=.811
                 v*=.769
             elif parent=='Ape / head':

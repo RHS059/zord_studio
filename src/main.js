@@ -27,6 +27,7 @@ import {compileTimeline} from './timeline.mjs'
 import cutList from './timeline.json'
 import {runway,roadDistance,strideDistance,filmRoad,capture,cameraTrack,chapters} from './sequence.js'
 import {poseEditor} from './pose.js'
+import {apeEditor} from './ape-pose.js'
 import {contact} from './contact.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -506,6 +507,18 @@ async function boot(){
  const soloFits=[]
  let flat=false,selected=0, progress=1, playing=false, dirty=true, lastCenter=null,lastDist=0, lastTime=performance.now(), prevTime=lastTime
  const bird=falconEditor(refreshBird)
+ const ape=apeEditor(root=>{
+  // Keep the lower boot grounded when both knees bend. Avoid refitting
+  // the orbit on every drag so the user can study one joint at close range.
+  const box=measure(true,root)
+  const lift=shadow.position.y+.006-(box.center.y-box.size.y*.5)
+  root.position.y+=lift
+  root.updateWorldMatrix(true,true)
+  box.center.y+=lift
+  soloFits[apeIndex]=box
+  $('count').textContent=box.poly.toLocaleString('en-US')
+  renderer.shadowMap.needsUpdate=dirty=true
+ })
  const dockButton=$('dockFalcon')
  let docked=null
  function releaseFalcon(){
@@ -1064,6 +1077,7 @@ async function boot(){
  function selectMastodon(view,t){
   releaseFalcon()
   releaseMastodon()
+  ape.leave()
   bird.select(null)
   selected=0
   dockButton.hidden=true
@@ -1102,6 +1116,7 @@ async function boot(){
   releaseMastodon()
   const isBird=idx===falconIndex
   if(!isBird&&!groups[idx])return
+  ape.leave()
   if(!keep){toggle(false);rotate(false);follow(true)}
   releaseFalcon()
   selected=idx
@@ -1129,6 +1144,7 @@ async function boot(){
   $('count').textContent=box.poly.toLocaleString('en-US')
   shadow.position.y=idx?box.center.y-box.size.y*.5-.006:-.01
   seek(t,!keep)
+  if(idx===apeIndex)ape.enter(groups[idx],keep)
  }
  // One entry point for family tabs, in-page navigation and URL changes.
  // A request during an edition swap runs against the newly loaded rig.
@@ -1355,6 +1371,7 @@ async function boot(){
     poseRig=next
     editor.rebind(poseRig)
    }
+   ape.leave()
    switchStyle(true)
    refreshPose()
    resize();fit(true)
