@@ -115,6 +115,7 @@ def collect(groups):
     bpy.context.view_layer.update()
     deps=bpy.context.evaluated_depsgraph_get()
     res={};poly={};tris={};weld={}
+    arms={o for name in ('Ape','Wolf') for root in [kit.parts.get(name)] if root for o in (root,*root.children_recursive) if o.type=='EMPTY'}
     for j in groups:
         batches=defaultdict(list);poly[j]=0;tris[j]=0
         for o in j.children:
@@ -134,18 +135,24 @@ def collect(groups):
             nrm=nrm/np.linalg.norm(nrm,axis=1)[:,None]
             data=np.hstack((co[idx],nrm))[tri][:,[0,2,1,3,5,4]]
             data[:,[2,5]]*=-1
-            if kit.surface_artist and me.uv_layers.active:
+            if me.uv_layers.active:
                 uv=np.empty(len(me.loops)*2,np.float32)
                 me.uv_layers.active.data.foreach_get('uv',uv)
                 uv=uv.reshape(-1,2)
                 uv[:,1]=1.-uv[:,1]
                 data=np.hstack((data,uv[tri]))
-                if me.materials[0].name.endswith(' • plating'):
-                    data=tangent_frame(data)
-            batches[me.materials[0].name].append(data)
+            # Material boundaries remain surface assignments on one sealed
+            # body; split triangle streams only for the glTF primitives.
+            mats=me.materials
+            slots=None if len(mats)==1 else np.repeat([t.material_index for t in me.loop_triangles],3)
+            for slot,mat in enumerate(mats):
+                stream=data if slots is None else data[slots==slot]
+                if not len(stream):continue
+                if mat.name.endswith(' • plating'):stream=tangent_frame(stream)
+                batches[mat.name].append(stream)
         res[j]={}
         for m,vs in batches.items():
             data=np.vstack(vs).astype(np.float32)
-            _,first,idx=np.unique(np.round(data,6),axis=0,return_index=True,return_inverse=True)
+            _,first,idx=np.unique(data if j in arms else np.round(data,6),axis=0,return_index=True,return_inverse=True)
             res[j][m]=(data[first],idx.ravel())
     return res,poly,tris

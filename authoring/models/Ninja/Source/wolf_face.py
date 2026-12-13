@@ -130,6 +130,8 @@ def _optic(root,s):
         for y,t,hi,lo in curve:
             hi-=top_inset+.95
             lo+=bot_inset-.25
+            # Maintain positive stock even at the acute outer return.
+            lo=min(lo,hi-.60)
             ribs.append([(hi,t+offset,y),(lo,t+offset+2,y),
                          (lo-.9,t-6,y-.9),(hi+.8,t-6,y-.9)])
         _loft(root,name,mat,ribs,.12,True,s)

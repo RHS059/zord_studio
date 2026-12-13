@@ -1,5 +1,5 @@
 // Inspect the packed viewer assets, not a Blender preview or proxy animation.
-// Each Seal carrier L primitive is a capped, convex cylinder. Clipping the
+// Each Seal carrier L solid is a capped, convex cylinder. Clipping the
 // front leg triangles against all its real face planes catches crossing edges
 // even if every triangle vertex is outside. No renderer is required.
 import {readFileSync} from 'node:fs'
@@ -24,10 +24,22 @@ function vertices(g){
  return Array.from({length:attr.count},(_,i)=>new Vector3().fromBufferAttribute(attr,i))
 }
 function cylinders(node){
- const solids=[]
+ // The blue end face and the machined bearing have separate materials.
+ // Reunite only the 16 matching rim points before testing the solid.
+ const solids=[],parts=[]
  node.traverse(o=>{
-  if(!o.isMesh)return
-  const v=vertices(o.geometry),ix=o.geometry.index.array
+  if(o.isMesh)parts.push({label:o.material.name,v:vertices(o.geometry),ix:[...o.geometry.index.array]})
+ })
+ const lid=parts.find(o=>o.label==='blue')
+ const bearing=parts.find(o=>o.label==='dark • Wolf • plating')
+ assert(lid&&bearing&&parts.length===5,'Expected four wrist solids and one blue end face')
+ assert.equal(lid.v.length,16)
+ assert.equal(lid.ix.length,42)
+ const rim=lid.v.map(point=>bearing.v.findIndex(q=>q.equals(point)))
+ assert(!rim.includes(-1)&&new Set(rim).size===16,'Blue seal is detached from the wrist rim')
+ bearing.ix.push(...lid.ix.map(i=>rim[i]))
+ for(const {v,ix,label} of parts){
+  if(label===lid.label)continue
   const bounds=new Box3().setFromPoints(v),center=bounds.getCenter(new Vector3()),planes=[]
   for(let i=0;i<ix.length;i+=3){
    const p=new Plane().setFromCoplanarPoints(v[ix[i]],v[ix[i+1]],v[ix[i+2]])
@@ -36,8 +48,8 @@ function cylinders(node){
   }
   assert(planes.length>=14)
   assert(v.every(pt=>planes.every(p=>p.distanceToPoint(pt)<1e-5)))
-  solids.push({planes,bounds,label:o.material.name})
- })
+  solids.push({planes,bounds,label})
+ }
  assert.equal(solids.length,4)
  return solids
 }

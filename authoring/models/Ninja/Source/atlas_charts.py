@@ -3,13 +3,14 @@ import bpy,sys,json,numpy as np
 from collections import defaultdict
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-import surfaces
+import surfaces, arm_uv
 data=defaultdict(list)
 for o in bpy.context.scene.objects:
  if o.type!='MESH' or not o.data.materials:continue
  me=o.data;name=me.materials[0].name
  if not name.endswith(' • plating'):continue
  key,sheet,_=name.split(' • ')
+ if arm_uv.emit_charts(data,o):continue
  parts,axes=surfaces.unique_charts(me)
  uv=np.array([tuple(k.uv)for k in me.uv_layers['Surface'].data]);uv[:,1]=1-uv[:,1]
  ids=np.array([l.vertex_index for l in me.loops])

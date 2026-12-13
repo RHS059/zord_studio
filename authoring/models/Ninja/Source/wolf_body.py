@@ -273,10 +273,12 @@ def _back(root,elbow,s,modern):
     def trace(dx,dy):
         return [(x+dx,t,s*((.93+.07*(t-368)/29)*56.8+dy))
             for x,t in ((516,394),(519,388),(519,384),(511,377))]
-    loft(elbow,'Bearing key','navy',[trace(dx,.69)+trace(dx,-1.1)[::-1]
-                                   for dx in (-.7,.7)],0,False)
-    loft(elbow,'Bearing key • edge','blue',[trace(dx,d)+trace(dx,-1)[::-1]
-                                   for dx,d in ((.60,1.13),(1.73,.3))],0,False)
+    # Give each bend a real section. End plates over the entire bent
+    # channel were non-planar, with opposing triangles crossing inside.
+    loft(elbow,'Bearing key','navy',list(zip(trace(-.7,.69),trace(.7,.69),
+                         trace(.7,-1.1),trace(-.7,-1.1))),0,False)
+    loft(elbow,'Bearing key • edge','blue',list(zip(trace(.60,1.13),trace(1.73,.3),
+                         trace(1.73,-1),trace(.60,-1))),0,False)
     # A short secondary skirt shields the hip wiring under the overhang.
     _hatch(root,s,'Hip service',45.1,[(493,242),(506,235),(529,241),
            (529,253),(520,262),(506,270),(495,260)],[(522,248),(506,263)])

@@ -17,11 +17,19 @@ def budget():
         import detail
         detail.apply()
     for root in parts.values():mechanical.apply(root,modern)
-    if not modern:return
+    import arm_returns,arm_uv
+    arms=(parts['Ape'],parts['Wolf'])
+    arm_returns.prepare(*arms,modern)
+    if not modern:
+        arm_returns.finish(*arms,modern)
+        arm_uv.finish(arms)
+        return
     bpy.context.view_layer.update()
     # The hand plates get their own atlas before the larger arm plates.
     kit.surface_artist.hands()
     kit.surface_artist.finish()
+    arm_returns.finish(*arms,modern)
+    arm_uv.finish(arms)
     # Keep small-radius edge detail on the silhouette. Simplify interior hardware first.
     bpy.context.view_layer.update()
     dg=bpy.context.evaluated_depsgraph_get()
@@ -33,7 +41,7 @@ def budget():
     for part in ('Ape','Wolf'):
         glove=bpy.data.objects[part+' glove']
         castings.update(set(parts[part].children_recursive)-set(glove.children_recursive))
-    meshes=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in castings]
+    meshes=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in castings and not o.get('cap_uv')]
     count={o:len(o.evaluated_get(dg).data.loop_triangles) for o in meshes}
     total=sum(count.values())
     print('Modern core excluding arm castings',total,flush=True)

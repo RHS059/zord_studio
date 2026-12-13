@@ -189,8 +189,10 @@ def _hinges(p,hatch,modern):
                 faces.append((a+i,b+i,b+t,a+t))
         mesh(parent,'Dorsal hinge • '+name,mat,pts,faces,smooth=True)
     def roll(parent,key,m,a,b,r):
-        sleeve(parent,key,m,[(a,.021),(a,r-.005),(a+.005,r),
-                             (b-.005,r),(b,r-.005),(b,.021)])
+        # Limit the roll to the available washer stock.
+        d=min(.005,(b-a)*.35)
+        sleeve(parent,key,m,[(a,.021),(a,r-d),(a+d,r),
+                             (b-d,r),(b,r-d),(b,.021)])
     for sign in (-1,1):
         # The pin stays fixed to the bridge. Split knuckles leave space for
         # the centre lug and two narrow bronze thrust washers at either end.

@@ -124,14 +124,18 @@ def _jaw(h):
             (.220,-.173,3.512)]
     path = [V((-u,v,w)) for u,v,w in reversed(half[1:])] + list(map(V,half))
     rows = []
+    tangents=[(path[min(i+1,len(path)-1)] - path[max(0,i-1)]).normalized() for i in range(len(path))]
     for i,p in enumerate(path):
-        t = (path[min(i+1,len(path)-1)] - path[max(0,i-1)]).normalized()
-        normal = V((t.z,0,-t.x)).normalized()
-        radial = t.cross(normal)
         for f,r in [(-.48,.024),(-.37,.030),(-.24,.032),(.24,.032),(.37,.030),(.48,.024)]:
             if (not i and f<0) or (i==len(path)-1 and f>0):
                 continue
-            center = p.lerp(path[i+(1 if f>0 else -1)],abs(f))
+            j=i+(1 if f>0 else -1)
+            center=p.lerp(path[j],abs(f))
+            # Continuous frames prevent neighboring raised rings from
+            # passing through each other near the turns of the chin.
+            t=tangents[i].lerp(tangents[j],abs(f)).normalized()
+            normal=V((t.z,0,-t.x)).normalized()
+            radial=t.cross(normal)
             rows.append([center + r*(normal*cos(a)+radial*sin(a))
                          for a in (tau*j/12 for j in range(12))])
     _loft(h,'Jaw • rolled gilt trim','gold',rows,True)

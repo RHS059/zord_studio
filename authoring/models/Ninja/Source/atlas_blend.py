@@ -19,16 +19,18 @@ for label,kind in labels.items():
 def key(name):return name.split(' • ')[1] if name.endswith(' • plating') else name
 count=0
 for mesh in data.meshes:
-    if len(mesh.materials)!=1:continue
-    mat=mesh.materials[0]
-    if key(mat.name) not in txs:continue
+    if not mesh.users or not mesh.materials or any(key(m.name) not in txs for m in mesh.materials):continue
     layer=mesh.uv_layers['Surface']
-    tx=txs[key(mat.name)];uv=np.zeros(len(mesh.loops)*2,'f')
+    uv=np.zeros(len(mesh.loops)*2,'f')
     layer.data.foreach_get('uv',uv)
     a=mesh.uv_layers.get('Atlas4K') or mesh.uv_layers.new(name='Atlas4K')
-    ox,oy=tx['offset'];sx,sy=tx['scale']
-    uv[::2]=ox+sx*uv[::2]
-    uv[1::2]=1-oy-sy*(1-uv[1::2])
+    slots=None if len(mesh.materials)==1 else np.repeat([f.material_index for f in mesh.polygons],[f.loop_total for f in mesh.polygons])
+    for index,mat in enumerate(mesh.materials):
+        tx=txs[key(mat.name)]
+        ox,oy=tx['offset'];sx,sy=tx['scale']
+        sel=slice(None) if slots is None else (slots==index)
+        uv[::2][sel]=ox+sx*uv[::2][sel]
+        uv[1::2][sel]=1-oy-sy*(1-uv[1::2][sel])
     assert uv.min()>=-.00001 and uv.max()<=1.00001,(mesh.name,mat.name,uv.min(),uv.max())
     a.data.foreach_set('uv',uv)
     a.active=True;a.active_render=True
