@@ -37,11 +37,17 @@ async function load(key){
  assert.equal(master.parent,fork)
  assert.equal(elbow.parent,master)
  assert.equal(cuff.parent,elbow)
+ const rear=get('Wolf_rear_body'),fore=get('Wolf_fore_body')
+ assert.equal(rear.parent,wolf)
+ assert.equal(fore.parent,cuff)
+ assert.equal(get('Haunch_R').parent,rear)
+ assert.equal(get('Foreleg_L').parent,fore)
+ assert.equal(get('Wolf_glove').parent,cuff)
  assert.ok(!get('Wolf_Mantle_1'),key+' retained a second hinge')
  const span=elbow.position.length()
  const bridge=casting(master,'black')
  assert.ok(span>.1&&bridge.min.y<-span&&bridge.max.y>0,key+' missing rigid bridge across pins')
- // The dark cheeks themselves fill the enlarged profile in wolf mode.
+ // Measure the enlarged link itself, inside the joined blue body.
  // Silver bosses on a narrow link should not satisfy this dimension.
  const section=bridge.getSize(new Vector3())
  assert.ok(section.z>.55&&section.x>.60,key+' undersized Wolf cartridge')
@@ -79,18 +85,32 @@ let editor
 for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],['enamelAsset','enamelPose']]){
  const actor=await load(key),poser=await load(poseKey)
  near(actor.span,poser.span,key+' pose and movie pin spacing')
+ const rear=actor.get('Wolf_rear_body'),fore=actor.get('Wolf_fore_body')
  const mixer=new AnimationMixer(actor.scene)
  mixer.clipAction(actor.animations.find(c=>c.name==='Combine')).play()
- let peak=0
+ let peak=0,last=.31
  for(let frame=0;frame<=330;frame++){
   mixer.setTime(frame/24)
   actor.check()
+  // Blender Z becomes glTF Y. The two rigid halves meet in the run,
+  // then withdraw equally to the Pose stops before the cartridge rolls.
+  const slide=fore.position.y
+  near(slide,-rear.position.y,key+' unequal torso strokes')
+  near(fore.position.z,rear.position.z,key+' lateral torso offset')
+  if(frame>=223)for(const node of [rear,fore]){
+   near(node.position.distanceTo(poser.get(node.name).position),0,key+' Pose stop '+node.name)
+  }
+  if(frame<=205)near(slide,.31,key+' torso open during run')
+  if(frame>=223)near(slide,0,key+' torso not clear for elbow')
+  assert(slide<=last+1e-5&&last-slide<.04,key+' torso jump at '+frame)
+  last=slide
   if(!frame)near(actor.fork.rotation.y,Math.PI/2,key+' gait orientation',.001)
   const relative=actor.fork.quaternion.clone().multiply(actor.cuff.quaternion).normalize()
   near(relative.angleTo(new Quaternion()),0,key+' counter-rotation')
   if(frame<96)peak=Math.max(peak,Math.abs(actor.master.rotation.x))
  }
- assert.ok(peak>.05,key+' static gallop')
+ // Each pin shares half the compact torso’s .04 rad gallop flexion.
+ assert.ok(peak>.015,key+' static gallop')
  near(actor.fork.rotation.y,0,key+' cartridge not in arm orientation',1e-4)
  const rest=actor.master.quaternion.clone()
  plantStance(actor.scene,15)

@@ -122,3 +122,21 @@ def install(root,cuff,modern):
              [o for o in geo(host) if o.name.startswith(('Bicep clevis','Carpal seat','Thoracic keel','Bicep inset','Dorsal return','Lower cuff','Shoulder bridge','Shoulder axle','Wrist keel'))])
         ring(host,'Master • socket lip','steel',point-V((0,0,s*.070)),.243,.274,.019,'Z',32)
         cyl(host,'Master • locating spindle','steel',point+V((0,0,s*.019)),.080,.160,'Z',24,.004)
+    import wolf_cover
+    wolf_cover.install(root,cuff,modern)
+    # The two castings carry the feet and head inboard in animal mode.
+    # The clevises and keyed bearings remain on the supporting chassis.
+    for host,section,stroke in ((root,'rear',-.310),(cuff,'fore',.310)):
+        body=joint(host,'Wolf '+section+' body',V(host['pivot']),
+                   shift=(0,-.11,stroke),interval=(13/59,31/59))
+        for child in list(host.children):
+            if child==body or child==fork or child.name=='Wolf glove':
+                continue
+            if child.name.startswith(('Bicep clevis','Carpal seat',
+                                      'Master • socket lip','Master • locating spindle')):
+                continue
+            child.parent=body
+            if modern and child.type=='EMPTY' and child.name.startswith('Foreleg '):
+                # Clear the keyed seat as the two torso castings close.
+                s=1 if child.name.endswith('L') else -1
+                child['slide']=list(V(child['slide'])+V((0,s*.144,0)))

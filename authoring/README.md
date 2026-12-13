@@ -58,6 +58,8 @@ The two assemblies share their joint meshes. On the **MASTER** control, adjust *
 
 [Wolf’s adapter](models/Ninja/Source/wolf_hinge.py) fits the Master cartridge between two blue sockets. The link is twice as deep in side view. Its pin spacing stays fixed. The fork turns a quarter turn during the fold. The cuff turns back by the same amount so the paw and hand stay aligned. Each pin carries half the left elbow angle up to 95° total.
 
+In wolf mode the front and rear halves of the torso meet over the elbow. Pockets in both halves house the full cartridge. During the fold, the halves slide apart along the spine before the cartridge turns. This keeps the original arm length and elbow travel.
+
 After rebuilding the packs, run `node src/test-wolf-elbow.mjs` to check both pins on all three finishes. Open `#blue-wolf` for the animal or `#wolf-arm` for the elbow at 65°.
 
 ## Geometry

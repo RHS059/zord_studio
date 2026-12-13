@@ -43,7 +43,8 @@ def apply(n,u,rig,f,d,a):
     # the spine. Its two transverse X pins now arch the back in sagittal flexion.
     drop=-.203+.055*cos(t)+.094*sin(t)+.032*cos(2*t)
     pitch=.087*sin(t)-.029+.054*cos(t)
-    flex=.059-.123*cos(t)
+    # Keep the lip of the closed torso seated throughout the stride.
+    flex=.013-.026*cos(t)
     rest=u.copy()
     origin=world(rig.groups[n],u)
     u[root]=v+Vector((0,0,drop)),Q((1,0,0),pitch)@q
@@ -55,6 +56,14 @@ def apply(n,u,rig,f,d,a):
     bend(u,j['Mandible'],-7+3.2*sin(t-.8))
     bend(u,j['Tail  /  dorsal slot'],degrees(-pitch)+4+8*sin(t-.9))
     bend(u,j['Tail  /  dorsal slot'],4.3*sin(t-.54),(1,0,0))
+    # Move the shoulder and hip bearings apart along their rails during
+    # the run. They return with the same deceleration as the final stride.
+    spread=.15
+    for side in ('L','R'):
+        for stem,stroke in (('Foreleg ',-spread),('Haunch ',spread)):
+            node=j[stem+side]
+            pos,rot=u[node]
+            u[node]=(pos+V((0,0,stroke)),rot)
     moving=world(rig.groups[n],u)
     # Rotary gallop. The far forepaw lands first and the near rear paw
     # drives first. Both paws of a pair return on the same side of the cycle.
@@ -66,6 +75,10 @@ def apply(n,u,rig,f,d,a):
         p=moving[joint][0]
         c=(phase-strike)%20
         swing,lift=paw_path(front,c)
+        # The joined torso leaves less room between the two knee paths.
+        # Shorten the recovery tuck after the last planted toe lifts.
+        lift*=.48 if front else .56
+        swing+=(-1 if front else 1)*(spread+.36*smooth(4,6,c)*(1-smooth(12,16,c)))
         sole=rig.cloud[ankle]@np.array(origin[ankle][1].to_matrix()).T
         foot=sole[sole[:,2]<sole[:,2].min()+.035]
         sy,sz=foot[:,1].mean(),sole[:,2].min()
@@ -101,10 +114,15 @@ def apply(n,u,rig,f,d,a):
             # During recovery only, swing each foreleg outside the
             # Master link around the shoulder's vertical axis. The toe
             # keeps its solved height and the full planted arc is unchanged.
-            lift_out=smooth(4,5.5,c)*(1-smooth(12.3,15,c))
+            lift_out=smooth(4,5.25,c)*(1-smooth(12.3,15,c))
             if lift_out>0:
                 parent=moving[joint.parent][1]
-                bend(u,joint,(-23 if left else 44)*lift_out,parent.inverted()@V((0,0,1)))
+                bend(u,joint,(-44 if left else 44)*lift_out,parent.inverted()@V((0,0,1)))
+        else:
+            span=smooth(9.5,12.5,c)*(1-smooth(17,20,c))
+            if span>0:
+                parent=moving[joint.parent][1]
+                bend(u,joint,(20 if left else -20)*span,parent.inverted()@V((0,0,1)))
     # The last strides decelerate into the original launch stance. Preserve
     # the baked pose at frame 121 and all subsequent folding channels.
     if a<1:

@@ -70,7 +70,7 @@ function profile(node,slide){
 function plant(edge,span,x,y,pad,pole,bridge=0,offset=0){
  const toe=Math.max(...edge.map(p=>p[1])),len=hypot(pad,toe)
  // Seed the two angles at the center of the link, then solve at the
- // two actual pins. Wolf has just one pin and therefore no link.
+ // two actual pins. The rear hock has no intermediate link.
  const upper=span+bridge*.5,lower=len+bridge*.5
  const axis=atan2(x,y),d=clamp(hypot(x,y),.001,upper+lower-.0001)
  const bend=acos(clamp((d*d-upper*upper-lower*lower)/(2*upper*lower),-1,1))*pole
@@ -227,7 +227,9 @@ export function wallRun(bones,read,channels){
    const bearing=atan2(-tilt.y,-tilt.x)
    for(const [i,{hip,heel,edge}] of hocks.entries()){
     const u=ease(13.6+i*.37,15.88+i*.12,t)
-    const p=hip.position.clone().applyQuaternion(Wolf.quaternion).add(Wolf.position)
+    // The haunch now rides the rear body slide. Use the full chain
+    // when locating its pivot relative to the wall and planted paw.
+    const p=hip.getWorldPosition(new Vector3())
     const x=heel.position.x,y=heel.position.y
     const [a,b]=plant(edge,hypot(x,y),g-p.x,p.y-(7.42+i*.16),-.324,-1)
     const orient=a-bearing-atan2(-x,y)

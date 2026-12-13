@@ -192,6 +192,15 @@ class Rig:
             for a,b in zip(rot,rot[1:]):
                 if a.dot(b)<0:b.negate()
             out[j]=[reducekeys([p[j][0] for p in poses],False),reducekeys(rot,True)]
+            if j.name in ('Wolf master','Wolf elbow'):
+                # End the small gallop flexion at the planted stance. Without
+                # this stop, key reduction can carry a residual bend into the
+                # cartridge turn and the assembled arm's programmed pose.
+                stop=121
+                rotation=out[j][1]
+                if all(f!=stop for f,_ in rotation):
+                    rotation.append((stop,rot[stop-1]))
+                    rotation.sort(key=lambda key:key[0])
         return out
 def reducekeys(values,rotation):
     def dif(a,b):return sum((x-y)**2 for x,y in zip(a,b))
