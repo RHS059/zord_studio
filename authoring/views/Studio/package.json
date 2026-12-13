@@ -1,0 +1,11 @@
+{
+  "name": "thunder-tiger-studio",
+  "version": "1.0.0",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "esbuild": "^0.25.11",
+    "three": "^0.180.0"
+  },
+  "type": "module", "private": true
+}

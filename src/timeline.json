@@ -1,0 +1,844 @@
+{
+  "fps": 24,
+  "frameCount": 1345,
+  "modelFps": 24,
+  "modelFrames": 360,
+  "sourceRate": [
+    30000,
+    1001
+  ],
+  "shots": [
+    {
+      "id": "ape-run",
+      "frame": 0,
+      "endFrame": 49,
+      "stage": "roll",
+      "sourceFrames": [
+        251,
+        312
+      ],
+      "actor": "Ape",
+      "visible": [
+        "Ape"
+      ],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          49,
+          49
+        ]
+      ]
+    },
+    {
+      "id": "frog-bound",
+      "frame": 49,
+      "endFrame": 94,
+      "stage": "roll",
+      "sourceFrames": [
+        396,
+        452
+      ],
+      "actor": "Frog",
+      "visible": [
+        "Frog"
+      ],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          45,
+          45
+        ]
+      ]
+    },
+    {
+      "id": "frog-land",
+      "frame": 94,
+      "endFrame": 141,
+      "stage": "roll",
+      "sourceFrames": [
+        452,
+        511
+      ],
+      "actor": "Frog",
+      "visible": [
+        "Frog"
+      ],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          47,
+          50
+        ]
+      ]
+    },
+    {
+      "id": "frog-track",
+      "frame": 141,
+      "endFrame": 215,
+      "stage": "roll",
+      "sourceFrames": [
+        511,
+        604
+      ],
+      "actor": "Frog",
+      "visible": [
+        "Frog"
+      ],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          74,
+          74
+        ]
+      ]
+    },
+    {
+      "id": "crane-pass",
+      "frame": 215,
+      "endFrame": 267,
+      "stage": "roll",
+      "sourceFrames": [
+        683,
+        747
+      ],
+      "actor": "Crane",
+      "visible": [
+        "Crane"
+      ],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          52,
+          52
+        ]
+      ]
+    },
+    {
+      "id": "wolf-roar",
+      "frame": 267,
+      "endFrame": 313,
+      "stage": "roll",
+      "sourceFrames": [
+        819,
+        877
+      ],
+      "actor": "Wolf",
+      "visible": [
+        "Wolf"
+      ],
+      "motion": [
+        [
+          0,
+          120
+        ],
+        [
+          46,
+          163
+        ]
+      ]
+    },
+    {
+      "id": "wolf-bridge",
+      "frame": 313,
+      "endFrame": 417,
+      "stage": "roll",
+      "sourceFrames": [
+        877,
+        1007
+      ],
+      "actor": "Wolf",
+      "visible": [
+        "Wolf"
+      ],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          104,
+          96
+        ]
+      ]
+    },
+    {
+      "id": "wolf-run",
+      "frame": 417,
+      "endFrame": 453,
+      "stage": "roll",
+      "sourceFrames": [
+        1007,
+        1052
+      ],
+      "actor": "Wolf",
+      "visible": [
+        "Wolf"
+      ],
+      "motion": [
+        [
+          0,
+          2
+        ],
+        [
+          36,
+          38
+        ]
+      ]
+    },
+    {
+      "id": "bear-roar",
+      "frame": 453,
+      "endFrame": 496,
+      "stage": "roll",
+      "sourceFrames": [
+        1141,
+        1194
+      ],
+      "actor": "Bear",
+      "visible": [
+        "Bear"
+      ],
+      "motion": [
+        [
+          0,
+          120
+        ],
+        [
+          43,
+          150
+        ]
+      ]
+    },
+    {
+      "id": "bear-breach",
+      "frame": 496,
+      "endFrame": 561,
+      "stage": "roll",
+      "sourceFrames": [
+        1194,
+        1275
+      ],
+      "actor": "Bear",
+      "visible": [
+        "Bear"
+      ],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          65,
+          65
+        ]
+      ]
+    },
+    {
+      "id": "falcon-sun",
+      "frame": 561,
+      "endFrame": 604,
+      "stage": "roll",
+      "sourceFrames": [
+        1345,
+        1399
+      ],
+      "actor": "Falcon",
+      "visible": [],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          43,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "falcon-pass",
+      "frame": 604,
+      "endFrame": 696,
+      "stage": "roll",
+      "sourceFrames": [
+        1399,
+        1514
+      ],
+      "actor": "Falcon",
+      "visible": [],
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          92,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "team-approach",
+      "frame": 696,
+      "endFrame": 822,
+      "stage": "roll",
+      "gloves": false,
+      "motion": [
+        [
+          0,
+          0
+        ],
+        [
+          126,
+          126
+        ]
+      ]
+    },
+    {
+      "id": "crane-rise",
+      "frame": 822,
+      "endFrame": 850,
+      "stage": "combine",
+      "sourceFrames": [
+        4084,
+        4118
+      ],
+      "actor": "Crane",
+      "visible": [
+        "Crane"
+      ],
+      "motion": [
+        [
+          0,
+          40
+        ],
+        [
+          28,
+          68
+        ]
+      ]
+    },
+    {
+      "id": "crane-fold",
+      "frame": 850,
+      "endFrame": 909,
+      "stage": "combine",
+      "sourceFrames": [
+        4118,
+        4192
+      ],
+      "actor": "Crane",
+      "visible": [
+        "Crane"
+      ],
+      "motion": [
+        [
+          0,
+          257
+        ],
+        [
+          59,
+          319
+        ]
+      ]
+    },
+    {
+      "id": "bear-launch",
+      "frame": 909,
+      "endFrame": 960,
+      "stage": "combine",
+      "sourceFrames": [
+        4192,
+        4256
+      ],
+      "actor": "Bear",
+      "visible": [
+        "Bear"
+      ],
+      "motion": [
+        [
+          0,
+          80
+        ],
+        [
+          37,
+          120
+        ],
+        [
+          51,
+          153
+        ]
+      ]
+    },
+    {
+      "id": "frog-rise",
+      "frame": 960,
+      "endFrame": 995,
+      "stage": "combine",
+      "sourceFrames": [
+        4256,
+        4299
+      ],
+      "actor": "Frog",
+      "visible": [
+        "Frog"
+      ],
+      "motion": [
+        [
+          0,
+          117
+        ],
+        [
+          13,
+          130
+        ],
+        [
+          35,
+          148
+        ]
+      ]
+    },
+    {
+      "id": "torso-lock",
+      "frame": 995,
+      "endFrame": 1076,
+      "stage": "combine",
+      "sourceFrames": [
+        4299,
+        4367
+      ],
+      "actor": "Bear",
+      "visible": [
+        "Frog",
+        "Bear"
+      ],
+      "motion": [
+        [
+          0,
+          140
+        ],
+        [
+          50,
+          230
+        ],
+        [
+          81,
+          230
+        ]
+      ]
+    },
+    {
+      "id": "arms-lock",
+      "frame": 1076,
+      "endFrame": 1184,
+      "stage": "combine",
+      "sourceFrames": [
+        4430,
+        4500
+      ],
+      "visible": [
+        "Frog",
+        "Ape",
+        "Bear",
+        "Wolf",
+        "Crane"
+      ],
+      "motion": [
+        [
+          0,
+          188
+        ],
+        [
+          108,
+          314
+        ]
+      ]
+    },
+    {
+      "id": "head-lock",
+      "frame": 1184,
+      "endFrame": 1205,
+      "stage": "combine",
+      "sourceFrames": [
+        4500,
+        4539
+      ],
+      "actor": "Crane",
+      "visible": [
+        "Frog",
+        "Ape",
+        "Bear",
+        "Wolf",
+        "Crane"
+      ],
+      "motion": [
+        [
+          0,
+          314
+        ],
+        [
+          21,
+          352
+        ]
+      ]
+    },
+    {
+      "id": "ape-glove",
+      "frame": 1205,
+      "endFrame": 1231,
+      "stage": "combine",
+      "sourceFrames": [
+        4539,
+        4585
+      ],
+      "actor": "Ape",
+      "motion": [
+        [
+          0,
+          352
+        ],
+        [
+          26,
+          352
+        ]
+      ]
+    },
+    {
+      "id": "wolf-glove",
+      "frame": 1231,
+      "endFrame": 1257,
+      "stage": "combine",
+      "sourceFrames": [
+        4585,
+        4627
+      ],
+      "actor": "Wolf",
+      "motion": [
+        [
+          0,
+          352
+        ],
+        [
+          26,
+          352
+        ]
+      ]
+    },
+    {
+      "id": "city-reveal",
+      "frame": 1257,
+      "endFrame": 1295,
+      "stage": "combine",
+      "sourceFrames": [
+        4627,
+        4674
+      ],
+      "motion": [
+        [
+          0,
+          352
+        ],
+        [
+          38,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "chest-flash",
+      "frame": 1295,
+      "endFrame": 1310,
+      "stage": "combine",
+      "sourceFrames": [
+        4674,
+        4693
+      ],
+      "actor": "Bear",
+      "motion": [
+        [
+          0,
+          360
+        ],
+        [
+          15,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "hero-rise",
+      "frame": 1310,
+      "endFrame": 1325,
+      "stage": "combine",
+      "sourceFrames": [
+        4693,
+        4712
+      ],
+      "motion": [
+        [
+          0,
+          360
+        ],
+        [
+          15,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "hero",
+      "frame": 1325,
+      "endFrame": 1345,
+      "stage": "combine",
+      "sourceFrames": [
+        4712,
+        4736
+      ],
+      "motion": [
+        [
+          0,
+          360
+        ],
+        [
+          20,
+          360
+        ]
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "label": "Ape",
+      "frame": 0
+    },
+    {
+      "label": "Frog",
+      "frame": 49
+    },
+    {
+      "label": "Crane",
+      "frame": 215
+    },
+    {
+      "label": "Wolf",
+      "frame": 267
+    },
+    {
+      "label": "Bear",
+      "frame": 453
+    },
+    {
+      "label": "Falcon",
+      "frame": 561
+    },
+    {
+      "label": "Formation",
+      "frame": 696
+    },
+    {
+      "label": "Combine",
+      "frame": 792
+    },
+    {
+      "label": "Helmet",
+      "frame": 850
+    },
+    {
+      "label": "Legs",
+      "frame": 960
+    },
+    {
+      "label": "Torso",
+      "frame": 995
+    },
+    {
+      "label": "Arms",
+      "frame": 1076
+    },
+    {
+      "label": "Gloves",
+      "frame": 1205
+    },
+    {
+      "label": "Ninja",
+      "frame": 1257
+    }
+  ],
+  "events": [
+    {
+      "id": "bound",
+      "frame": 69,
+      "pan": -0.15
+    },
+    {
+      "id": "road-hit",
+      "frame": 119,
+      "pan": 0
+    },
+    {
+      "id": "bank",
+      "frame": 257,
+      "pan": -0.35
+    },
+    {
+      "id": "howl",
+      "frame": 284,
+      "pan": 0.25
+    },
+    {
+      "id": "jump",
+      "frame": 319,
+      "pan": 0.5
+    },
+    {
+      "id": "arc",
+      "frame": 339,
+      "pan": 0.3
+    },
+    {
+      "id": "bridge-hit",
+      "frame": 360,
+      "pan": 0.15
+    },
+    {
+      "id": "growl",
+      "frame": 460,
+      "pan": 0
+    },
+    {
+      "id": "breach",
+      "frame": 509,
+      "pan": 0.1
+    },
+    {
+      "id": "flyby",
+      "frame": 678,
+      "pan": -0.1
+    },
+    {
+      "id": "visor",
+      "frame": 897,
+      "pan": 0
+    },
+    {
+      "id": "bear-push",
+      "frame": 946,
+      "pan": 0
+    },
+    {
+      "id": "frog-push",
+      "frame": 973,
+      "pan": 0
+    },
+    {
+      "id": "body",
+      "frame": 1045,
+      "pan": 0
+    },
+    {
+      "id": "ape-grip-1",
+      "frame": 1095,
+      "pan": -0.32
+    },
+    {
+      "id": "ape-grip-2",
+      "frame": 1105,
+      "pan": -0.32
+    },
+    {
+      "id": "ape-grip-3",
+      "frame": 1115,
+      "pan": -0.32
+    },
+    {
+      "id": "ape-kick",
+      "frame": 1121,
+      "pan": -0.42
+    },
+    {
+      "id": "wolf-paw-1",
+      "frame": 1143,
+      "pan": 0.32
+    },
+    {
+      "id": "ape-shoulder",
+      "frame": 1145,
+      "pan": -0.25
+    },
+    {
+      "id": "wolf-paw-2",
+      "frame": 1147,
+      "pan": 0.32
+    },
+    {
+      "id": "wolf-paw-3",
+      "frame": 1151,
+      "pan": 0.32
+    },
+    {
+      "id": "wolf-paw-4",
+      "frame": 1155,
+      "pan": 0.32
+    },
+    {
+      "id": "wolf-paw-5",
+      "frame": 1159,
+      "pan": 0.32
+    },
+    {
+      "id": "wolf-kick",
+      "frame": 1161,
+      "pan": 0.42
+    },
+    {
+      "id": "wolf-shoulder",
+      "frame": 1184,
+      "pan": 0.25
+    },
+    {
+      "id": "helmet",
+      "frame": 1191,
+      "pan": 0
+    },
+    {
+      "id": "red",
+      "frame": 1216,
+      "pan": -0.45
+    },
+    {
+      "id": "blue",
+      "frame": 1242,
+      "pan": 0.45
+    },
+    {
+      "id": "landing",
+      "frame": 1271,
+      "pan": 0
+    },
+    {
+      "id": "burst",
+      "frame": 1295,
+      "pan": 0
+    },
+    {
+      "id": "seal",
+      "frame": 1325,
+      "pan": 0
+    }
+  ]
+}
