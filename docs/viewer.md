@@ -26,6 +26,7 @@ python3 models.py
 node src/test-assembly.mjs
 node src/test-ape-suit.mjs
 node src/test-ape-pose.mjs
+node src/test-ape-arm.mjs
 node src/test-landing.mjs
 node src/test-formation.mjs
 node src/test-weight.mjs
@@ -65,7 +66,7 @@ Open `#ape` and choose **Right** or **Left**. The elbow and knee both use the tw
 
 Switch finishes to compare the same pose. **Back swords** shows the optional pair on the hatch. **Reset all** restores the standing pose and removes the accessories.
 
-**Animate** and the timeline return control to the assembly clip. At 24 fps, the suit stands at frame 120 after the run. The hatch opens before the shoulder slides retract and closes by frame 248. The display accessories stay off throughout the fold. Open `#ape-arm` to inspect the seated assembly with its own pose controls.
+**Animate** and the timeline return control to the assembly clip. At 24 fps, the suit stands at frame 120 after the run. The hatch opens before the shoulder slides retract and closes by frame 248. The display accessories stay off throughout the fold. The waist armor covers the central elbow in the standing suit. As the suit folds into the right arm, two sliding mounts expose the joint. Open `#ape-arm` to see it bent 65°. In **Pose**, drag **Elbow** between 0° and 95° to move both pins together. **Reset all** straightens the arm.
 
 To see how the two fit together, scrub the Ninja assembly between **Launch** and **Head**. The back hatch opens as the helmet and shoulders fold in. The glove travels from Bear and seats before the shoulder locks.
 
@@ -73,7 +74,7 @@ After changing the suit, run `node src/test-ape-suit.mjs`. It compares the assem
 
 The Modern Ninja assembly and poser use the same four 4096 × 4096 texture sources. Each render buffer stays in a single volume. Shared maps, geometry and animation views are stored once. Opening a Studio route defers the Ninja scene until someone returns to it.
 
-The street spans 616 m. Its travel is integrated across the editable shots by filmRoad. The Bear lands on one knee, kicks up dust and slowly rises. The Arms chapter follows Ape and Wolf to opposite buildings, then cuts from each wall to the backflip, midair fold and shoulder connection. Bear and Frog stay grounded. The head shot follows Crane. The Wolf gallop has a 20-frame stride with alternating extended and collected suspensions. In the final pose at 55 seconds, seven hinged leaves on each arm follow the bend of their own elbow.
+The street spans 616 m. Its travel is integrated across the editable shots by filmRoad. The Bear lands on one knee, kicks up dust and slowly rises. The Arms chapter follows Ape and Wolf to opposite buildings, then cuts from each wall to the backflip, midair fold and shoulder connection. Bear and Frog stay grounded. The head shot follows Crane. The Wolf gallop has a 20-frame stride with alternating extended and collected suspensions. At 55 seconds, both arms flex around central hinges. Each pin carries half the elbow angle.
 
 ## Reviewing the Mastodon transformation
 

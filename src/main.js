@@ -1188,10 +1188,10 @@ async function boot(){
   if(!arm)return
   await enterPose()
   if(!posing||location.hash!==route)return
-  if(wolf)editor.inspectWolfArm()
-  else editor.pick(poseRig.getObjectByName('Ape_elbow'))
+  editor.inspectArm(wolf?'L':'R')
+  // Approach the red arm closer to the pin axis so the cuff clears both eyes.
   focus([poseRig.getObjectByName(wolf?'Wolf':'Ape')],null,null,null,
-    wolf?new V(1,.13,.49):new V(-.68,.08,1))
+    wolf?new V(1,.13,.49):new V(-1,.13,.23))
  }
  buttons.forEach((btn,i)=>btn.onclick=()=>openModel(i))
  window.addEventListener('hashchange',()=>{
@@ -1270,6 +1270,8 @@ async function boot(){
    const pivot=poseRig.getObjectByName(elbowAnchor.name)
    if(pivot){
     const center=pivot.getWorldPosition(new V())
+    const lower=elbowAnchor.lower&&poseRig.getObjectByName(elbowAnchor.lower)
+    if(lower)center.lerp(lower.getWorldPosition(new V()),.5)
     const delta=new V().subVectors(center,elbowAnchor.center)
     camera.position.add(delta);controls.target.add(delta);elbowAnchor.center=center
    }
@@ -1331,10 +1333,12 @@ async function boot(){
   let dist=Math.max(1.4,size.y,Math.max(size.x,size.z)/camera.aspect)*3.7
   elbowAnchor=null
   if(elbow){
-   // Center on the joint itself so bending the forearm leaves the hinge in view.
+   // Track the middle of the link as its second pin moves with the bend.
    nodes[0].getWorldPosition(center)
-   elbowAnchor={name:nodes[0].name,center}
-   dir.set(elbow==='R'?-1:1,.16,.41).normalize()
+   const lower=nodes.length===2?nodes[1]:null
+   if(lower)center.lerp(lower.getWorldPosition(new V()),.5)
+   elbowAnchor={name:nodes[0].name,lower:lower?.name,center}
+   dir.set(elbow==='R'?-1:1,.16,elbow==='R'?.23:.41).normalize()
    dist=Math.max(9.2,8.2/camera.aspect)
   }
   document.body.classList.add('closeup')

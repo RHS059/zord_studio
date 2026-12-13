@@ -144,71 +144,18 @@ def arm(root,modern):
         from wolf_hinge import install
         install(root,j,modern)
         return
+    # Keep the existing suit contours and tapered outer envelope.
+    # The old side bearing and its radial mantle no longer cut this stock.
     members=set(geo(j,True))
-    # Keep the arm's rest silhouette. Replace solid nested plugs with the
-    # same pin centre on the yokes, forearm spindle, flanges and caps.
-    upper=[o for o in geo(root,True) if o not in members]
-    lower=list(members)
-    px=V(j['pivot']).x;py=((- .439 if modern else -.528) if ape else (-.408 if modern else -.49))
-    pz=6.212 if ape else 6.321
-    repivot(j,(px,py,pz))
-    for f,L in [(True,upper),(False,lower)]:
-        for o in list(L):
-            if o.name.startswith(('Elbow •','Elbow spool','Flexion ','Inboard yoke','Outboard yoke','Hex key','Pivot seat')):
-                L.remove(o)
-                bpy.data.objects.remove(o,do_unlink=True)
-                continue
-            if f:
-                if o.get("hip_stock"): continue
-                # Shorten only the bottom return of the upper casting.
-                low=6.049 if ape else 6.16
-                if o.name.startswith('Sash • circular'):o.location.z+=.112
-                elif o.name.startswith('Sash • center'):o.location.z+=.108
-                else:
-                    mapv(o,lambda x,y,z:(x,y,z+max(0,pz+.524-z)*(.311 if ape else .307)))
+    for o in geo(root,True):
+        if o not in members:
+            if o.get("hip_stock"): continue
+            if o.name.startswith('Sash • circular'):o.location.z+=.112
+            elif o.name.startswith('Sash • center'):o.location.z+=.108
             else:
-                # The folded wolf paws slide out on their existing carriers.
-                # Keep the open animal endpoint unchanged.
-                if o.parent.name.startswith(('Foreleg ','Carpal hinge')):continue
-                if o.parent.name.startswith('Telescoping cuff'):
-                    mapv(o,lambda x,y,z:(x,y,z-.411*max(0,z-5.863)))
-                elif o.parent.name.startswith(('Ape elbow','Ape / dorsal hatch','Wolf elbow')):
-                    mapv(o,lambda x,y,z:(x,y,z-.205*max(0,z-5.895)))
-    # Two bearing cheeks support the rotating pin, with a small shadow line.
-    sign=-1 if ape else 1
-    width=(.028 if modern else .005) if ape else (.414 if modern else .511)
-    center=V((px+(0 if ape else .055),py,pz))
-    shaft=.141 if modern else .159
-    # Sink the Ape's front cap behind the white piping. The gold belt
-    # and split upper shell remain on opposite sides of the working joint.
-    front=(.201 if modern else .277) if ape else width
-    span=front+width
-    axis=center+V(((width-front)*.5,0,0))
-    for off,reach in [(-1,front),(1,width)]:
-        x=center.x+off*(reach-.061)
-        up=box(root,'Elbow upright','gold' if ape else 'navy',(x,py+.074,pz+.144),(.112,.216,.255),.024,2)
-        upper.append(up)
-        # Keep the moving bracket forward of the folded Ape's left bracer.
-        if ape and off==1:x=center.x-.060
-        low=box(j,'Forearm return','red' if ape else 'blue',(x,py+.077,pz-.146),(.111,.212,.255),.023,2)
-        lower.append(low)
-    depth=front+.099 if ape else .812
-    pocket=center+V(((.812-depth)*.5,0,0))
-    bore(cyl(root,'Bushing clearance','black',pocket,shaft+.009,.812+depth,'X',20),upper)
-    # Only the front cheeks surround this shorter pin. The stowed Ape
-    # fists now sit behind it, so do not drill into those moving castings.
-    rim_stock=[o for o in lower if o.parent==j or not ape]
-    bore(cyl(root,'Rim clearance','black',pocket,.211,.812+depth,'X',20),rim_stock)
-    cyl(j,'Elbow spindle','steel',axis,shaft,span+.013,'X',20,.009)
-    box(j,'Spindle foot','dark',center+V((-.094 if ape else 0,.067,-.178)),
-        (.184 if ape else .42,.194,.211),.023)
-    for off,reach in [(-1,front),(1,width)]:
-        cc=center+V((off*(reach+.025),0,0))
-        ring(root,'Elbow • rolled eye','gold' if ape else 'blue',cc,shaft+.0035,.198,.091)
-        cyl(j,'Elbow • axle','steel',cc,.103,.119,'X',16,.006)
-        cyl(j,'Elbow • flush lock','dark',cc+V((off*.057,0,0)),.065,.016,'X',6,.003)
-        if ape and off>0: cyl(j,'Elbow • bearing cover','gold',cc+V((.074,0,0)),.107,.025,'X',24,.007)
-
+                mapv(o,lambda x,y,z:(x,y,z+max(0,6.736-z)*.311))
+        elif o.parent.name in ('Ape elbow','Ape / dorsal hatch'):
+            mapv(o,lambda x,y,z:(x,y,z-.205*max(0,z-5.895)))
     if modern and ape:
         # Deep, broad helmet pocket inside the folded forearm. The head
         # slides down along the open lower slot when the hatch is raised.
@@ -233,8 +180,8 @@ def arm(root,modern):
                     mapv(o,lambda x,y,z:(xx+(x-xx)*.715,yy+(y-yy)*.715,z))
             bore(cyl(shin,'Calf • piston race','dark',(xx,yy,7.337),.220 if modern else .250,1.488,'Z',16,.011),[o for o in geo(shin) if o.name.startswith(('Scarlet greave','Greave • lip','Greave • collar inset','Patellar rim','Knee recess'))])
 
-    import mantle
-    mantle.install(root,j,modern)
+    from ape_hinge import install
+    install(root,j,modern)
 
 def frog(root,modern):
     import travel

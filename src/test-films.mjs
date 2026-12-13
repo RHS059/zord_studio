@@ -1,7 +1,7 @@
 // Real film controller, scene data, chapters, lighting, cameras and rig evaluation.
 // Only the GPU, media decoding and input devices are stubbed for Node.
 import {build} from 'esbuild'
-import {Box3} from 'three'
+import {Box3,Raycaster,Vector3} from 'three'
 import {Clock} from './test-audio.mjs'
 import {readFileSync as read,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -86,21 +86,33 @@ if(route.startsWith('#watch')){
  assert.equal(api.state.filmId,/^#watch-(mastodon-cannons|mastodon|tiger|thunder|mega-tiger|falcon)/.exec(route)?.[1]||'ninja')
  assert(!api.state.playing)
 }else if(route==='#ninja')assert(!api.state.cinematic)
-if(route==='#blue-wolf'||route==='#wolf-arm'){
+if(['#ape','#ape-arm','#blue-wolf','#wolf-arm'].includes(route)){
+ const animal=route.includes('wolf')?'Wolf':'Ape'
  for(const skin of ['Modern','Classic','Enamel','Modern']){
   await api.changeEdition(skin)
   assert.equal(api.state.edition,skin)
-  if(route==='#blue-wolf'){
+  if(!route.endsWith('-arm')){
    const {selected,groups,model,cinematic,posing}=api.state
    assert.ok(!posing&&!cinematic&&model.visible)
-   assert.equal(groups[selected]?.name,'Wolf')
-   assert.deepEqual([...actors(model).keys()],['Wolf'],skin+' solo Wolf')
+   assert.equal(groups[selected]?.name,animal)
+   assert.deepEqual([...actors(model).keys()],[animal],skin+' solo '+animal)
    continue
   }
   assert(api.state.posing&&!api.state.cinematic)
-  for(const joint of ['Wolf_master','Wolf_elbow']){
+  for(const joint of [animal+'_master',animal+'_elbow']){
    const pin=api.state.poseRig.getObjectByName(joint)
    assert.ok(Math.abs(pin.rotation.x+32.5*Math.PI/180)<1e-5,skin+' '+joint+' inspection angle')
+  }
+  if(animal==='Ape'){
+   const {poseRig,camera}=api.state
+   const upper=poseRig.getObjectByName('Ape_master'),lower=poseRig.getObjectByName('Ape_elbow')
+   const meshes=[]
+   poseRig.traverseVisible(o=>{if(o.isMesh)meshes.push(o)})
+   for(const pin of [upper,lower]){
+    const dir=pin.getWorldPosition(new Vector3()).sub(camera.position).normalize()
+    const hit=new Raycaster(camera.position,dir).intersectObjects(meshes,false)[0]
+    assert.ok(hit?.object.parent===upper,skin+' obscured pin '+pin.name)
+   }
   }
  }
  if(api.state.posing)api.exitPose()

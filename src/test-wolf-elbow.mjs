@@ -7,6 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {stageViews} from './scene.mjs'
 import {plantStance,restoreStance} from './mecha-scene.js'
 import {poseEditor} from './pose.js'
+import {poseFixture} from './pose-fixture.mjs'
 
 const catalog=JSON.parse(readFileSync('src/scene-index.json'))
 const chunks=catalog.packs.map(k=>inflateSync(readFileSync('dist/models/'+k)))
@@ -63,24 +64,7 @@ async function load(key){
  return {get,scene,animations,master,elbow,fork,cuff,check,span}
 }
 
-// Give the real editor a minimal DOM and retain references to its live sliders.
-const elements=new Map()
-class Element{
- children=[];dataset={};htmlFor={};style={setProperty(){}}
- classList={toggle(){},contains(){return false}}
- set id(name){elements.set(name,this)}
- setAttribute(k,v){this[k]=v}
- append(o){this.children.push(o)}
- replaceChildren(){this.children=[]}
-}
-function ui(key){
- if(!elements.has(key))elements.set(key,new Element())
- return elements.get(key)
-}
-globalThis.document={getElementById:ui,createElement:()=>new Element(),body:new Element()}
-globalThis.MutationObserver=class{observe(){}}
-ui('sides').children=['R','L'].map(side=>Object.assign(new Element(),{dataset:{side}}))
-
+const ui=poseFixture()
 let editor
 for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],['enamelAsset','enamelPose']]){
  const actor=await load(key),poser=await load(poseKey)
@@ -130,7 +114,7 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
   near(master.rotation.x,-degrees*rad/2,key+' upper angle')
   near(elbow.rotation.x,-degrees*rad/2,key+' lower angle')
  }
- editor.inspectWolfArm()
+ editor.inspectArm('L')
  inspect(65)
  assert.equal(ui('adjust-elbowL')['aria-valuetext'],'65°')
  assert.ok(point(glove).z>straight.z+.5,key+' glove did not follow forearm')
@@ -150,7 +134,8 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  input.value=input.max
  input.oninput()
  inspect(+input.max)
- near(ape.rotation.x,-95*rad,key+' right arm limit')
+ near(ape.rotation.x,-47.5*rad,key+' linked lower pin')
+ near(get('Ape_master').rotation.x,-47.5*rad,key+' linked upper pin')
  editor.reset()
  inspect(0)
  near(straight.distanceTo(point(glove)),0,key+' glove reset')

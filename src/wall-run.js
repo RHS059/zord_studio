@@ -124,7 +124,7 @@ function plantBoot(pitch,lower,tilt,lift){
  pitch.quaternion.setFromAxisAngle(Z,tilt+2*Math.atan(tangent))
 }
 export function wallRun(bones,read,channels){
- // Include the sliding mantle leaves and the articulated palm meshes.
+ // Include the telescoping waist sleeves and the articulated palm meshes.
  // Only the root follows the launch arc. Blend every other animated channel.
  function snapshot(root){
   const saved=[]

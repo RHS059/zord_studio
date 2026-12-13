@@ -52,6 +52,7 @@ class Model:
         for obj in groups:
             q=poses[obj]
             nd={'name':obj.name,'translation':xyz(q[0]),'rotation':quat(q[1])}
+            if 'draw' in obj:nd['extras']={'elbowDraw':float(obj['draw'])}
             ni=self.add('nodes',nd);self.nodes[obj]=ni
             if obj.parent and obj.parent in self.nodes:
                 self.doc['nodes'][self.nodes[obj.parent]].setdefault('children',[]).append(ni)

@@ -54,6 +54,12 @@ blender -b --python-exit-code 1 -P build_master_elbow.py -- /tmp/Red-Ape-Elbow.b
 
 The two assemblies share their joint meshes. On the **MASTER** control, adjust **Bend** and **Swivel** independently. Scrub to frame 36 for a right angle, frame 60 for full flexion, or frames 124 and 148 for opposite forearm rolls.
 
+### Red Ape in arm mode
+
+[The waist assembly](models/Ninja/Source/ape_hinge.py) carries the larger Master cartridge inside the suit. During transformation the mounts slide apart to expose both pins. A full 95° bend adds 0.19 model units of travel on each mount. The `elbowDraw` value on each sleeve specifies its share of this travel.
+
+After rebuilding the packs, run `node src/test-ape-arm.mjs` to exercise the pose controls, mounting travel, linked motion and reset. Open `#ape` for the standing suit or `#ape-arm` for the assembled elbow at 65°.
+
 ### Blue Wolf
 
 [Wolf’s adapter](models/Ninja/Source/wolf_hinge.py) fits the Master cartridge between two blue sockets. The link is twice as deep in side view. Its pin spacing stays fixed. The fork turns a quarter turn during the fold. The cuff turns back by the same amount so the paw and hand stay aligned. Each pin carries half the left elbow angle up to 95° total.

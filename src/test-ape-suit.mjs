@@ -178,6 +178,46 @@ function checkMechanism({key,find,sample,scene,animations,rack}){
  }
 }
 
+// Fire radial rays through both eyes and the center of the solid link.
+// The upright waist must be closed on all sides. After extension there
+// must be unobstructed sightlines to the same casting from either side.
+function checkWaist({key,ape,find,suit},closed){
+ const master=find('Ape_master'),elbow=find('Ape_elbow')
+ const casting=suit.filter(o=>o===master||o.parent===master&&o!==elbow)
+ const ray=new Raycaster(),bounds=new Box3()
+ for(const mesh of suit)mesh.material.side=DoubleSide
+ for(const mesh of casting)bounds.union(mesh.geometry.boundingBox)
+ const size=bounds.getSize(new Vector3())
+ assert.ok(size.x>.4&&size.y>.38&&size.z>.5,key+' undersized waist link '+size.toArray())
+ const visible=[0,0],a=position(master),b=position(elbow)
+ // Check the axis of the mounting sleeve. Both pins share the standard
+ // 0.027 Master setback, doubled with the rest of the combined cartridge.
+ const center=ape.worldToLocal(position(find('Ape_fork')))
+ assert.ok(Math.abs(center.x)<.12&&Math.abs(center.z)<.001,key+' off-center waist '+center.toArray())
+ const pins=ape.worldToLocal(a.clone().lerp(b,.5))
+ assert.ok(Math.abs(pins.z-.054)<.001&&Math.abs(pins.x-center.x)<.001,key+' offset mounting pins')
+ for(const u of [0,.5,1]){
+  const target=a.clone().lerp(b,u)
+  for(let i=0;i<24;i++){
+   const angle=(i+.25)*Math.PI/12
+   const dir=ray.ray.direction.set(Math.cos(angle),0,Math.sin(angle)).transformDirection(master.matrixWorld)
+   ray.ray.origin.copy(target).addScaledVector(dir,-2)
+   const face=ray.intersectObjects(suit,false)[0]
+   assert.ok(face&&face.distance<2,key+' open waist '+u+' / '+i)
+   if(casting.includes(face.object))visible[Math.cos(angle)>0?0:1]++
+  }
+ }
+ assert.ok(visible.every(n=>closed?n===0:n>=8),key+' waist exposure '+visible+' closed='+closed)
+ // Look straight along the narrow seam where Classic's sliding screens
+ // meet the inner hatch wall. The return flanges must cover that clearance.
+ if(closed&&key==='asset')for(const side of [-1,1])for(const y of [-.49,-.52,-.56]){
+  ray.ray.origin.set(-.224,y,2*side).applyMatrix4(ape.matrixWorld)
+  ray.ray.direction.set(0,0,-side).transformDirection(ape.matrixWorld)
+  const hit=ray.intersectObjects(suit,false)[0]
+  assert.ok(hit&&hit.distance<2&&!casting.includes(hit.object),key+' open screen seam '+side+' / '+y)
+ }
+}
+
 // Probe both sleeve halves directly in the seated mesh. The axes below are
 // measured from Bear, so an offset boot, blocked bore or missing sleeve fails.
 function socket({key,find,ape}){
@@ -207,11 +247,33 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  const {ape,find,glove,suit,sample}=actor
  assert.equal(suit.length,poser.suit.length,key+' movie and pose mesh count')
  suit.forEach((mesh,i)=>checkCasting(key,mesh,poser.suit[i]))
- assert.ok(poser.find('Ape_elbow').userData.motion.some(m=>m.key==='elbowR'&&m.r[0]===-1))
+ const fork=find('Ape_fork'),cuff=find('Ape_cuff')
+ const pins=['Ape_master','Ape_elbow'].map(find)
+ const rails=[fork,cuff]
+ for(const {name} of pins)
+  assert.ok(poser.find(name).userData.motion.some(m=>m.key==='elbowR'&&m.r[0]===-.5))
  const hatch=find('Ape__dorsal_hatch'),head=find('Ape__head')
  const sliders=['hand','shoulder','shin','bicep','piston','fork','socket_shutter','shoulder_carriage'].flatMap(j=>['L','R'].map(s=>find('Ape__'+j+'_'+s)))
  const dimensions=()=>suit.reduce((b,o)=>b.expandByObject(o,true),new Box3()).getSize(new Vector3())
+ sample(0)
+ const covers=[['waist_screen_1','y',.19],['waist_screen_2','y',.38],['waist_canopy','x',-.404]]
+  .map(([name,axis,stroke])=>{
+   const o=find('Ape__'+name)
+   assert.ok(o,key+' missing '+name)
+   return {o,axis,stroke,start:o.position[axis]}
+  })
+ sample(48)
+ checkWaist(actor,true)
  sample(120)
+ checkWaist(actor,true)
+ const retracted=rails.map(o=>o.position.clone())
+ const sleeves=[]
+ for(const [i,prefix] of ['Ape_proximal_','Ape_distal_'].entries()){
+  for(const o of rails[i].parent.children)if(o.name.startsWith(prefix)){
+   sleeves.push({o,i,y:o.position.y,draw:o.userData.elbowDraw})
+  }
+ }
+ assert.ok(sleeves.length>0,key+' missing waist sleeves')
  const standing=dimensions(),starts=sliders.map(o=>o.position.clone())
  assert.ok(standing.y>4&&standing.x>2,key+' standing proportions')
  for(const side of 'LR'){
@@ -226,6 +288,25 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
  let previousGap=Infinity
  for(let f=120;f<=330;f+=.5){
   sample(f)
+  for(const pin of pins)assert.ok(pin.quaternion.angleTo(identity)<.001,key+' unlocked pin '+pin.name+' at '+f)
+  for(const [i,o] of rails.entries()){
+   const stroke=retracted[i].y-o.position.y
+   const travel=i===0 ? .20 : .22
+   assert.ok(stroke>=-.001&&stroke<=travel+.001,key+' overtravel '+o.name+' at '+f)
+   if(f<204)assert.ok(Math.abs(stroke)<.001,key+' premature release '+o.name+' at '+f)
+   if(f>=232)assert.ok(Math.abs(stroke-travel)<.001,key+' short stroke '+o.name+' at '+f)
+  }
+  for(const {o,i,y,draw} of sleeves){
+   const expected=y+draw*(rails[i].position.y-retracted[i].y)
+   assert.ok(Math.abs(o.position.y-expected)<.003,key+' detached sleeve '+o.name+' at '+f)
+  }
+  for(const {o,axis,stroke,start} of covers){
+   const distance=o.position[axis]-start
+   if(f<204)assert.ok(Math.abs(distance)<.001,key+' exposed pocket '+o.name+' at '+f)
+   // motion.py reduces position keys within .0023. The final key and
+   // seated poser must still land at the exact physical stop.
+   if(f>=229)assert.ok(Math.abs(distance-stroke)<.0023,key+' jammed waist cover '+o.name+' at '+f)
+  }
   for(const {o,p,q} of joints){
    assert.ok(o.visible&&o.scale.distanceTo(unit)<1e-6&&Math.abs(o.matrixWorld.determinant()-1)<.0001,key+' non-rigid '+o.name+' at '+f)
    assert.ok(q.angleTo(o.quaternion)<.25&&p.distanceTo(o.position)<(o===glove ? .32 : .1),
@@ -250,7 +331,20 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
   }
  }
  const folded=dimensions()
- assert.ok(folded.y<standing.y-.4&&folded.z<standing.x-.35,key+' arm did not compact')
+ checkWaist(actor,false)
+ checkWaist(poser,false)
+ // Compare actual glove bounds. The Ape and Wolf have different wrist
+ // origins, and the Classic covers have unequal lengths.
+ const hand=o=>new Box3().setFromObject(o,true)
+ const level=b=>key==='asset'?b.min.y:b.getCenter(new Vector3()).y
+ const heightDifference=Math.abs(level(hand(glove))-level(hand(find('Wolf_glove'))))
+ assert.ok(heightDifference<.15,key+' unbalanced combined hands '+heightDifference)
+ // Account for the new exposed joint separately from the collapsing
+ // limbs. The assembled arm must remain shorter than the upright suit.
+ const extension=rails.reduce((n,o,i)=>n+retracted[i].y-o.position.y,0)
+ const compression=standing.y-folded.y+extension
+ assert.ok(compression>(key==='asset' ? .56 : .86)&&folded.y<standing.y&&folded.z<standing.x-.35,
+           key+' arm did not compact '+compression)
  assert.ok(position(head).y<position(ape).y&&position(glove).y<position(head).y,key+' arm orientation')
  sliders.forEach((o,i)=>{
   const travel=starts[i].distanceTo(o.position)
@@ -260,6 +354,12 @@ for(const [key,poseKey] of [['asset','poseAsset'],['modernAsset','modernPose'],[
   assert.ok(o.position.distanceTo(poser.find(o.name).position)<.002,key+' unseated '+o.name)
  })
  const clearance=Math.min(socket(actor),socket(poser))
+ sample(359.99)
+ for(const {o,axis,stroke,start} of covers){
+  for(const mounted of [o,poser.find(o.name)]){
+   assert.ok(Math.abs(mounted.position[axis]-start-stroke)<1e-5,key+' unseated cover '+o.name)
+  }
+ }
  for(const f of [281,242,221,203,120,330,221]){
   sample(f)
   const expected=checkpoints.get(f)

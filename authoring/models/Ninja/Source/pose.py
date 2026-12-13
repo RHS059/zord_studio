@@ -107,17 +107,18 @@ for side,sig,n in [('R',-1,'Ape'),('L',1,'Wolf')]:
     radius=.15 if side=='R' else .167
     cyl(shaft,'Slide '+side,'steel',(sig*1.872,0,7.68),radius,1.09,'X',16,.013)
     ring(carriage,'Shoulder ball '+side,'rubber',(sig*1.974,0,7.68),.183,.311,.249,'X',16)
-    elbow=O[n+' elbow']
-    if n=='Wolf':
-        # The editor exposes one total angle. The two physical axes stay
-        # on opposite ends of the link in both Blender and the packed rig.
-        proximal,distal=master_elbow.split(-1.)
-        drive(O['Wolf master'],flex,(proximal,0,0))
-        drive(elbow,flex,(distal,0,0))
-    else:
-        drive(elbow,flex,(-1,0,0))
-        for leaf in main.children:
-            if "mantle" in leaf:drive(leaf,flex,(-leaf["mantle"],0,0))
+    # Each combined elbow has two bearings driven by one total angle.
+    proximal,distal=master_elbow.split(-1.)
+    drive(O[n+' master'],flex,(proximal,0,0))
+    drive(O[n+' elbow'],flex,(distal,0,0))
+    if n=='Ape':
+        # The red armor clears the link on two telescoping rails. Each
+        # sleeve travels its own fraction of the 0.19 stroke per rail.
+        from ape_hinge import DRAW
+        for carrier in (main,O['Ape elbow']):
+            for slide in carrier.children:
+                if 'draw' in slide:
+                    drive(slide,flex,t=(0,0,-DRAW*slide['draw']))
     if ed.modern:
         # The same hand that traveled from Bear remains on its wrist block.
         wrist=O['Wrist '+side]
@@ -198,7 +199,7 @@ def toextras(m):
     return d
 gl=glb.Model();gl.build(js,rest,data)
 for j,i in gl.nodes.items():
-    ex={}
+    ex=gl.doc['nodes'][i].get('extras',{})
     if moves[j]:ex['motion']=[toextras(m) for m in moves[j]]
     if j==rig:ex['pose']={'controls':controls,'presets':presets}
     if ex:gl.doc['nodes'][i]['extras']=ex

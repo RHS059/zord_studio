@@ -20,24 +20,34 @@ for(const key of ['asset','modernAsset','enamelAsset']){
  const {scene,animations}=await new GLTFLoader().register(plugin).parseAsync(parsed,'')
  const run=choreography(scene,timeline,animations)
  const get=name=>scene.getObjectByName(name)
- const ape=[get('Ape_elbow'),...Array.from({length:7},(_,i)=>get('Ape_Mantle_'+(i+1)))]
- const upper=get('Wolf_master'),lower=get('Wolf_elbow')
- assert(ape.every(Boolean)&&upper&&lower,key+' missing joint or leaf')
- assert.equal(lower.parent,upper)
- const read=()=>[...ape,upper,lower].map(j=>j.quaternion.clone().normalize())
+ const arms=['Ape','Wolf'].map(name=>{
+  const upper=get(name+'_master'),lower=get(name+'_elbow')
+  assert.ok(upper&&lower&&lower.parent===upper,key+' missing '+name+' Master joint')
+  assert.ok(!get(name+'_Mantle_1'),key+' obsolete '+name+' hinge')
+  return {name,upper,lower}
+ })
+ const read=()=>arms.map(({upper,lower})=>[upper,lower].map(j=>j.quaternion.clone().normalize()))
  for(let frame=0;frame<=reel.frameCount;frame++){
   const seconds=frame/reel.fps
   run(reel.at(seconds),seconds)
-  assert(ape.every(p=>Number.isFinite(p.quaternion.w)),key+' non-finite motion')
-  assert(Math.abs(upper.rotation.x-lower.rotation.x)<.00001,key+' unequal Master angles at '+frame)
+  for(const {name,upper,lower} of arms){
+   assert.ok(Math.abs(upper.rotation.x-lower.rotation.x)<.00001,key+' unequal '+name+' Master angles at '+frame)
+  }
  }
  run(reel.at(55),55)
  const hero=read()
+ const slides=[]
+ get('Ape').traverse(o=>{if(o.userData.elbowDraw)slides.push([o,o.position.y])})
+ assert.ok(slides.length>2,key+' missing elbow sleeve channels')
  run(null,55)
  const rest=read()
- const d=hero.map((q,i)=>q.angleTo(rest[i]))
- assert(d[0]>.05,key+' static Ape elbow')
- for(let i=1;i<=7;i++)assert(Math.abs(d[i]-i*d[0]/8)<.0005,key+' Ape leaf '+i+' out of step at 0:55')
- assert(d[8]>.025&&Math.abs(d[8]-d[9])<.00001,key+' static or unequal Wolf pins at 0:55')
- console.log(key,reel.frameCount,'frames with paired Wolf pins and seven Ape leaves passed')
+ arms.forEach(({name},i)=>{
+  const [a,b]=hero[i].map((q,j)=>q.angleTo(rest[i][j]))
+  assert.ok(a>.025&&Math.abs(a-b)<.00001,key+' static or unequal '+name+' pins at 0:55')
+  if(name==='Ape')for(const [slide,bent] of slides){
+   const travel=(a+b)*180/Math.PI*.002*slide.userData.elbowDraw
+   assert.ok(Math.abs(slide.position.y-bent-travel)<.00001,key+' missing film travel on '+slide.name)
+  }
+ })
+ console.log(key,reel.frameCount,'frames with paired Ape and Wolf pins passed')
 }

@@ -42,7 +42,7 @@ def apply(n,u,rig,f,d,a):
         sway=sin(t*tau);cross=cos(t*tau)
         v=v+Vector((.047*sway,0,0))*a
         q=matxyz((tilt*a,-1.6*sway*a,4.3*cross*a)).to_quaternion()@q
-        bend('Ape elbow',-2.5+2.4*cos(2*t*tau),'Y')
+        # Keep the combined elbow locked inside the upright suit.
         bend('Ape / head',-6,'Y')
         for side,p in [('R',t),('L',t+.5)]:
             hip=cycle([-35,-29,-22,-14,-4,7,14,13,4,-9,-25,-40,-49,-51,-47,-42],p)
