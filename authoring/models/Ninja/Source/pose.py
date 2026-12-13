@@ -167,8 +167,10 @@ presets=[
 ]
 if not ed.modern:presets[-1]['values'].pop('rollR')
 js=list(getjoints(rig))
-rest={j:(V(j.location),Q()) for j in js}
+from wolf_hinge import park_foreleg
+rest={j:park_foreleg(j,V(j.location),Q(),LAST) for j in js}
 def values(j,ctrl):
+    if 'paw_fold' in j or 'paw_rail' in j:return rest[j]
     loc=rest[j][0].copy();angles=V()
     for m in moves[j]:
         t=ctrl.get(m['key'],0)

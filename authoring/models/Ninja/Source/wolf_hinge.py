@@ -140,3 +140,27 @@ def install(root,cuff,modern):
                 # Clear the keyed seat as the two torso castings close.
                 s=1 if child.name.endswith('L') else -1
                 child['slide']=list(V(child['slide'])+V((0,s*.144,0)))
+                # Keep all stock and both hinge centers. Only the legs
+                # follow a different track inside the folded forebody.
+                child['paw_rail']=s
+                paw,=[o for o in child.children if o.type=='EMPTY' and o.name.startswith('Carpal hinge')]
+                paw['paw_fold']=s
+
+def park_foreleg(node,pos,rot,frame):
+    """Shared modern leg stops for the combine, native poser and exports."""
+    from motion import smooth
+    from mathutils import Quaternion
+    from math import radians
+    if frame<=204:return pos,rot
+    if 'paw_fold' in node:
+        # Roll each foot back on its existing pin before the ankle would
+        # reach the blue bearing. Counter-slide to clear the piston trim.
+        a=smooth(204,225,frame)
+        pos=pos+V((0,-node['paw_fold']*.042*a,0))
+        rot=Quaternion((0,1,0),radians(36*a))@rot
+    elif 'paw_rail' in node:
+        # Keep the upper casting on the outer side of the rotating cuff.
+        a=smooth(213,235,frame)
+        pos=pos+V((-.050*a,node['paw_rail']*.048*smooth(220,236,frame),.030*a))
+        rot=Quaternion((0,1,0),radians(-8*a))@rot
+    return pos,rot

@@ -140,6 +140,11 @@ class Rig:
                 stride.windup(n,u,self,frame)
             elif n in ('Wolf','Crane'):
                 hunt.windup(n,u,self,frame)
+            if n=='Wolf' and frame>204:
+                from wolf_hinge import park_foreleg
+                for node in self.groups[n]:
+                    if 'paw_fold' in node or 'paw_rail' in node:
+                        u[node]=park_foreleg(node,*u[node],frame)
             m.update(u)
         for n,g in self.gloves.items():
             s=-1 if n=='Ape' else 1
