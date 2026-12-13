@@ -6,6 +6,7 @@ from motion import *
 from showroom import *
 import glb,coupling
 import kit
+import master_elbow
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 import edition as ed
 clean();ed.finish()
@@ -71,7 +72,7 @@ body.location.z+=.073;body['rest']=list(body.location)
 drive(sp,bend,(1,0,0));drive(sp,lean,(0,1,0));drive(sp,twist,(0,0,1))
 import neck as neck_mount
 pivot=neck_mount.mount(body,model["Crane"],pitch,tilt,y,drive,rp)
-# Physical shoulder bushings and split elbow housings. Classic covers are rigid.
+# Physical shoulder bushings and independent arm mechanisms. Classic covers are rigid.
 for side,sig,n in [('R',-1,'Ape'),('L',1,'Wolf')]:
     word='Right' if sig<0 else 'Left'
     ar=word+' arm';leg=word+' leg';hnd=word+' hand'
@@ -106,10 +107,17 @@ for side,sig,n in [('R',-1,'Ape'),('L',1,'Wolf')]:
     radius=.15 if side=='R' else .167
     cyl(shaft,'Slide '+side,'steel',(sig*1.872,0,7.68),radius,1.09,'X',16,.013)
     ring(carriage,'Shoulder ball '+side,'rubber',(sig*1.974,0,7.68),.183,.311,.249,'X',16)
-    elbow=O.get(n+' elbow') or main
-    drive(elbow,flex,(-1,0,0))
-    for leaf in main.children:
-        if "mantle" in leaf:drive(leaf,flex,(-leaf["mantle"],0,0))
+    elbow=O[n+' elbow']
+    if n=='Wolf':
+        # The editor exposes one total angle. The two physical axes stay
+        # on opposite ends of the link in both Blender and the packed rig.
+        proximal,distal=master_elbow.split(-1.)
+        drive(O['Wolf master'],flex,(proximal,0,0))
+        drive(elbow,flex,(distal,0,0))
+    else:
+        drive(elbow,flex,(-1,0,0))
+        for leaf in main.children:
+            if "mantle" in leaf:drive(leaf,flex,(-leaf["mantle"],0,0))
     if ed.modern:
         # The same hand that traveled from Bear remains on its wrist block.
         wrist=O['Wrist '+side]

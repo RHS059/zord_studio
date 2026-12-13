@@ -96,6 +96,13 @@ def output(name,w,h):
    sl=np.s_[top:bottom,left:right]
    material='silver' if name=='Hands' and 'Finger • strike' in part else k
    pigment[sl],metal[sl],rough[sl]=plate(part,material,pal)
+   if name=='Wolf':
+    # Cobalt paint catches the key light along each raised lip. The milled
+    # plates keep their directional grain and a wider highlight.
+    if material=='blue':rough[sl]=.36
+    elif material=='navy':rough[sl]=.44
+    elif material=='silver':rough[sl]+=.02
+    elif material=='steel':rough[sl]+=.01
    dist=np.full((H,W),42.,'f')
    for seg in lines:
     p,q=np.asarray(seg,'f')*w-[left,top];ink(dist,p,q,2)
@@ -116,7 +123,14 @@ def output(name,w,h):
   v=np.array((np.cos(a),np.sin(a)))
   ink(dist,p,p+v*rng.uniform(4,22),1.2)
  cut=sat(.95-dist*1.72)
- base,rm,norm=finish(pigment,metal,rough,edge,depth,cut,f(1),f(16,1),f(22),f(1.5,15))
+ grain,roll,mottle,streak=f(1),f(16,1),f(22),f(1.5,15)
+ if name=='Wolf':
+  # At full scale, large stripes read as fluting on the muzzle and hips.
+  # Leave the fine rolling marks to the viewer's separate micrograin pass.
+  roll*=.22
+  mottle*=.64
+  cut*=.72
+ base,rm,norm=finish(pigment,metal,rough,edge,depth,cut,grain,roll,mottle,streak)
  return base,rm,norm,None
 def generate():
  canvas=[np.zeros((N,N,3),'u1')for _ in range(4)]

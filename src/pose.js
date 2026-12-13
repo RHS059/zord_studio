@@ -300,10 +300,15 @@ export function poseEditor(rig,refresh,focus){
  $('undo').onclick=undo
  render();apply()
  function inspectWolf(){side='L';tab=2;render();zoomPart(visibleGroup()[0])}
+ function inspectWolfArm(){
+  // Drive the ordinary pose channel so both pins, the slider and Undo agree.
+  saveHistory();side='L';tab=1;linked=false
+  update('elbowL',65);render();apply()
+ }
  function inspectNeck(mode){
   tab=0
   if(mode==='neck'){saveHistory();values.neckPitch=-26}
   render();apply();focus([],null,null,mode)
  }
- return {pick,reset,undo,inspectWolf,inspectNeck,rebind(next){settle();readRig(next);render();apply()}}
+ return {pick,reset,undo,inspectWolf,inspectWolfArm,inspectNeck,rebind(next){settle();readRig(next);render();apply()}}
 }

@@ -25,6 +25,7 @@ PAINT={'blue','red','navy','black','white','yellow','wine'}
 METALS={'steel','silver','gold','brass','dark'}
 EMISSIVE=(1.,1.,1.)
 sheets={}
+plate_finishes={}
 
 def variant(name,base):
     return 'ruby' if name=='Cut lens' and base=='red' else base
@@ -221,8 +222,7 @@ def draw(sheet,objects,dimension):
         xy[mask,1]=1-xy[mask,1]
         region=np.s_[b:b+h,a:a+w]
         color[region]=rgb(key)*rng.uniform(.955,1.045)
-        metal[region]=PALETTE[key][1]
-        rough[region]=PALETTE[key][2]
+        metal[region],rough[region]=plate_finishes.get((sheet,key),PALETTE[key][1:])
         if key in METALS:brushed[region]=brush[region]*.56
         dist=np.full((h,w),100.,'f')
         for i,j in edges:trace(dist,pts[i],pts[j],11)

@@ -3,6 +3,7 @@ from kit import *
 from mathutils import Quaternion as Q
 import numpy as np
 from math import hypot
+from master_elbow import split
 
 def bend(u,j,deg,axis=(0,1,0)):
     v,r=u[j]
@@ -38,15 +39,17 @@ def apply(n,u,rig,f,d,a):
     phase=(d/travel)%20.
     t=(phase-3)*tau/20.
     # Keep the pelvis travelling straight while the shoulder takes the load.
-    # Counter-rotation around the existing elbow arches the two solid back
-    # plates as the feet gather, then opens the back on the outgoing bound.
+    # In the running pose the fork has turned a quarter revolution about
+    # the spine. Its two transverse X pins now arch the back in sagittal flexion.
     drop=-.203+.055*cos(t)+.094*sin(t)+.032*cos(2*t)
     pitch=.087*sin(t)-.029+.054*cos(t)
     flex=.059-.123*cos(t)
     rest=u.copy()
     origin=world(rig.groups[n],u)
     u[root]=v+Vector((0,0,drop)),Q((1,0,0),pitch)@q
-    bend(u,j['Wolf elbow'],degrees(flex))
+    proximal,distal=split(degrees(flex))
+    bend(u,j['Wolf master'],proximal,(1,0,0))
+    bend(u,j['Wolf elbow'],distal,(1,0,0))
     spine=pitch+flex
     bend(u,j['Wolf head'],degrees(-spine-.069*sin(t-.31)))
     bend(u,j['Mandible'],-7+3.2*sin(t-.8))
@@ -94,6 +97,14 @@ def apply(n,u,rig,f,d,a):
                 target=h.y+swing+(sy*(cos(ds)-1)-sz*sin(ds)-arc)*(1-smooth(.0,.12,lift))
         bend(u,joint,degrees(hip-hip0-(spine if front else pitch)))
         bend(u,ankle,degrees(knee-(shin0-hip0)))
+        if front:
+            # During recovery only, swing each foreleg outside the
+            # Master link around the shoulder's vertical axis. The toe
+            # keeps its solved height and the full planted arc is unchanged.
+            lift_out=smooth(4,5.5,c)*(1-smooth(12.3,15,c))
+            if lift_out>0:
+                parent=moving[joint.parent][1]
+                bend(u,joint,(-23 if left else 44)*lift_out,parent.inverted()@V((0,0,1)))
     # The last strides decelerate into the original launch stance. Preserve
     # the baked pose at frame 121 and all subsequent folding channels.
     if a<1:
@@ -134,6 +145,17 @@ def windup(n,u,rig,f):
         t=(f-121)*pi/58
         keel(n,u,j,-a*(5.5+4.2*sin(t*1.8)),a*17*cos(t),-a*15*sin(t+.55))
         return
+    if 207<f<238:
+        # Let the shoulder turn just ahead of the forepaw. The Classic
+        # chest requires more lead to tuck the claws behind the muzzle.
+        import edition
+        lead=smooth(207,217,f)*(1-smooth(223,238,f))
+        for side in ('L','R'):
+            shoulder=j['Foreleg '+side]
+            bend(u,shoulder,(4 if edition.modern else 21)*lead)
+            if edition.modern:
+                paw=next(ch for ch in shoulder.children if ch.type=='EMPTY')
+                bend(u,paw,2*lead)
     if f>193:return
     v,q=u[root]
     watch=smooth(121,146,f)*(1-smooth(148,163,f))

@@ -3,6 +3,7 @@ import {thunderFX} from './thunderfx.js'
 import {Vector3,Quaternion,Euler,MathUtils,PlaneGeometry,ShaderMaterial,Mesh,AdditiveBlending,Vector2,PerspectiveCamera} from 'three'
 import {updateFalconCollars} from './falcon-collars.js'
 import {medallionKeys} from './finale-clip.js'
+import {bendElbow} from './ninja-elbow.js'
 
 const {lerp:mix,smoothstep:ease,clamp}=MathUtils
 const V=(x=0,y=0,z=0)=>new Vector3(x,y,z)
@@ -183,8 +184,7 @@ export function falconFinale({model,rig,root}){
    o.position.sub(pivot).applyQuaternion(swing).add(pivot)
    o.quaternion.premultiply(swing)
    const ext=(side<0?39:10)*ease(f,89,116)-6.7*trailing
-   get(name+'_elbow').rotateX(ext*D)
-   for(let i=1;i<=7;i++)get(name+'_Mantle_'+i).rotateX(ext*i/8*D)
+   bendElbow(get,name,ext*D)
   }
   helm.rotateY((-12*pulse(f,12,47,83)+6*pulse(f,166,190,234))*D)
   helm.rotateX((-32*lead+5*trailing+7*pulse(f,73,82,92)-5*pulse(f,85,93,110))*D)

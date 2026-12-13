@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bendElbow} from './ninja-elbow.js'
 
 const V=T.Vector3, Q=T.Quaternion, {degToRad:rad,smoothstep,lerp,clamp}=T.MathUtils
 const X=new V(1,0,0), Y=new V(0,1,0), Z=new V(0,0,1)
@@ -63,8 +64,7 @@ export function plantStance(model,seconds){
   arm.position.sub(pivot).applyQuaternion(q).add(pivot)
   arm.quaternion.premultiply(q)
   arm.position.y-=sink
-  get(key+'_elbow').rotateX(-rad(flex)*w)
-  for(let j=1;j<=7;j++)get(key+'_Mantle_'+j)?.rotateX(-rad(flex)*w*j/8)
+  bendElbow(get,key,-rad(flex)*w)
  }
  if(model.getObjectByName('Index_MCP_L')){
   const close=smoothstep(seconds,13.62,14.84)

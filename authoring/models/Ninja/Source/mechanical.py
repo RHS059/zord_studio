@@ -140,6 +140,10 @@ def bear(root,modern):
 def arm(root,modern):
     ape=root.name=='Ape'
     j=bpy.data.objects[root.name+' elbow']
+    if not ape:
+        from wolf_hinge import install
+        install(root,j,modern)
+        return
     members=set(geo(j,True))
     # Keep the arm's rest silhouette. Replace solid nested plugs with the
     # same pin centre on the yokes, forearm spindle, flanges and caps.
@@ -169,12 +173,6 @@ def arm(root,modern):
                     mapv(o,lambda x,y,z:(x,y,z-.411*max(0,z-5.863)))
                 elif o.parent.name.startswith(('Ape elbow','Ape / dorsal hatch','Wolf elbow')):
                     mapv(o,lambda x,y,z:(x,y,z-.205*max(0,z-5.895)))
-    if not ape:
-        for leg in j.children:
-            if leg.type=='EMPTY' and leg.name.startswith('Foreleg '):
-                leg.location.z-=.247
-                leg['rest']=list(leg.location)
-                leg['slide']=list(V(leg['slide'])+V((0,0,.247)))
     # Two bearing cheeks support the rotating pin, with a small shadow line.
     sign=-1 if ape else 1
     width=(.028 if modern else .005) if ape else (.414 if modern else .511)
@@ -218,11 +216,6 @@ def arm(root,modern):
         # Compliant pads on the floor of the existing receiving cup.
         for sign in (-1,1):
             box(bpy.data.objects['Wrist R'],'Crown stop','rubber',(-2.277,sign*.143,4.81),(.104,.108,.034),.007)
-    elif modern:
-        cuff=bpy.data.objects['Telescoping cuff']
-        bore(cyl(j,'Blue spindle well','dark',(2.08,0,5.438),.289,1.024,'Z',18,.009),
-             [o for o in geo(cuff)+geo(j) if o.name.startswith(('Lower cuff','Wrist keel','Spine liner','Wrist fairing','Cranial collar','Shoulder axle','Forearm • outer shell'))])
-        box(bpy.data.objects['Wrist L'],'Muzzle stop','rubber',(2.249,0,4.358),(.024,.088,.092),.006)
 
     if ape:
         # Each calf now travels over an actual cored sleeve. The slider has
@@ -238,30 +231,6 @@ def arm(root,modern):
                 if o.name.startswith(('Satin piston','Shrouded piston','Piston guide','Calf • slide','Calf • inset')):
                     mapv(o,lambda x,y,z:(xx+(x-xx)*.715,yy+(y-yy)*.715,z))
             bore(cyl(shin,'Calf • piston race','dark',(xx,yy,7.337),.220 if modern else .250,1.488,'Z',16,.011),[o for o in geo(shin) if o.name.startswith(('Scarlet greave','Greave • lip','Greave • collar inset','Patellar rim','Knee recess'))])
-    elif modern:
-        # The two fixed shoulder shafts now run in longitudinal recesses
-        # in the moving cuff. The outer cheek remains continuous.
-        cuff=bpy.data.objects['Telescoping cuff']
-        for o in geo(j):
-            if o.name.startswith('Shoulder axle'):
-                mapv(o,lambda x,y,z:(x, y*.72, z))
-        bore(box(cuff,'Axle shoe clearance','navy',(1.88,0,5.937),(.597,.552,.863),.057),
-             [o for o in geo(cuff) if o.name.startswith(('Lower cuff','Cranial collar','Wrist keel','Spine liner','Wrist fairing','Forearm • outer shell'))])
-
-    if not ape and not modern:
-        # Replace solid buried shoulder disks by inboard plugs. Each moving
-        # front leg carries its outer drum down the travel groove in the blue
-        # cuff. Open opposed recesses for the folded wrist and cheek.
-        for o in geo(j):
-            if o.name.startswith('Shoulder axle'):
-                mapv(o,lambda x,y,z:(1.84+(x-1.84)*.56,copysign(.083+(abs(y)-.29)*.365,y),5.80+(z-5.80)*.655))
-            if o.name.startswith('Cranial collar'):
-                mapv(o,lambda x,y,z:(x,y,z+.093*min(1,max(0,(5.37-z)/.225))))
-        for sign in [-1,1]:
-            bore(box(j,'Foreleg • runway','blue',(1.767,.30*sign,5.707),(.628,.444,.934),.07,2),
-                 [o for o in geo(j) if o.name.startswith(('Wrist keel','Lower cuff','Cranial collar','Wrist fairing','Spine liner'))])
-            bore(box(j,'Ear dock','blue',(2.358,.301*sign,5.102),(.495,.302,.262),.042),
-                 [o for o in geo(j) if o.name.startswith(('Lower cuff','Cranial collar','Wrist fairing'))])
 
     import mantle
     mantle.install(root,j,modern)

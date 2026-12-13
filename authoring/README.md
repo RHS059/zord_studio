@@ -54,6 +54,12 @@ blender -b --python-exit-code 1 -P build_master_elbow.py -- /tmp/Red-Ape-Elbow.b
 
 The two assemblies share their joint meshes. On the **MASTER** control, adjust **Bend** and **Swivel** independently. Scrub to frame 36 for a right angle, frame 60 for full flexion, or frames 124 and 148 for opposite forearm rolls.
 
+### Blue Wolf
+
+[Wolf’s adapter](models/Ninja/Source/wolf_hinge.py) fits the Master cartridge between two blue sockets. The link is twice as deep in side view. Its pin spacing stays fixed. The fork turns a quarter turn during the fold. The cuff turns back by the same amount so the paw and hand stay aligned. Each pin carries half the left elbow angle up to 95° total.
+
+After rebuilding the packs, run `node src/test-wolf-elbow.mjs` to check both pins on all three finishes. Open `#blue-wolf` for the animal or `#wolf-arm` for the elbow at 65°.
+
 ## Geometry
 
 Copy models to a private working directory. Run Blender 4.3 or a compatible version from each component directory. The Python build modules use NumPy, SciPy, Pillow and manifold3d. For the Blender interpreter, supporting packages can also be installed in models/python. The source files preserve the construction, rig logic and motion channels. Generated model files are excluded.

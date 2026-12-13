@@ -10,6 +10,12 @@ import kit, edition, surfaces
 import numpy as np
 edition.folder='enamel'
 surfaces.PALETTE.update(kit.pal)
+# The Wolf's full-size housings retain a smooth finish. The raised silver
+# edges and satin steel castings reflect a broader band than the lacquer.
+surfaces.plate_finishes.update({
+    ('Wolf','blue'):(.205,.31),('Wolf','navy'):(.24,.37),
+    ('Wolf','silver'):(.89,.35),('Wolf','steel'):(.90,.396),
+    ('Wolf','gold'):(.88,.31),('Wolf','dark'):(.80,.44)})
 def coating(rng,color,metal,rgh,edge,relief,scratch,grain,brushed,damage,oil,brush):
     # Keep machined panel cuts in the lacquer. Suppress scratches and grime.
     recess=np.minimum(relief+.34*scratch,0)
@@ -34,7 +40,8 @@ def enamel_shader(ma,key):
     base_shader(ma,key)
     if key.partition(' • ')[0] in surfaces.PAINT:
         bs=ma.node_tree.nodes.get('Principled BSDF')
-        bs.inputs['Coat Weight'].default_value=.21
-        bs.inputs['Coat Roughness'].default_value=.16
+        wolf=key.endswith(' • Wolf • plating')
+        bs.inputs['Coat Weight'].default_value=.07 if wolf else .21
+        bs.inputs['Coat Roughness'].default_value=.29 if wolf else .16
 surfaces.shader=enamel_shader
 runpy.run_path(str(base/('pose.py' if 'master' in sys.argv else 'build.py')),run_name='__main__')

@@ -36,7 +36,7 @@ function create(hash='',slow='',ready=true){
   async wait(i){const until=Date.now()+5000;while(Date.now()<until&&frames.length<=i)await delay(2);assert(frames[i],'stage did not mount for '+location.hash);return frames[i]}
  }
 }
-for(const n of ['ninja','ape','ape-arm','falcon','film','assembly','watch','classic','neck','socket','classic-neck','classic-socket'])assert.deepEqual(create(n).requests,[])
+for(const n of ['ninja','ape','ape-arm','blue-wolf','wolf-arm','falcon','film','assembly','watch','classic','neck','socket','classic-neck','classic-socket'])assert.deepEqual(create(n).requests,[])
 for(const n of ['firebird','lion','unicorn','griffin','warrior','thunder-helmet','dragon','dragon-eyes','warrior-profile','warrior-face','warrior-neck','warrior-hinge','warrior-stance','warrior-strike','thunder','mega-tiger','tiger-profile','tiger']){
  const c=create(n),f=await c.wait(0),key=n.includes('tiger')?'tiger':'thunder'
  assert.deepEqual(c.requests,['studio']);assert.equal(f.name,n);assert.deepEqual(c.active(),[key]);c.ack(f,key,n);assert(c.status.hidden)
@@ -68,7 +68,7 @@ assert.equal(tiger.name,'tiger-profile')
 assert.deepEqual(jaw.active(),['tiger'])
 jaw.ack(tiger,'tiger','tiger-profile')
 assert(jaw.status.hidden)
-for(const route of ['ape','ape-arm'])for(const ready of [false,true]){
+for(const route of ['ape','ape-arm','blue-wolf','wolf-arm'])for(const ready of [false,true]){
  const view=create('special','',ready)
  const special=await view.wait(0)
  view.jump(route)

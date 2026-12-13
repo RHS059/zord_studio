@@ -140,7 +140,7 @@ class Rig:
                 stride.windup(n,u,self,frame)
             elif n in ('Wolf','Crane'):
                 hunt.windup(n,u,self,frame)
-            if n in ("Ape","Wolf"):
+            if n=="Ape":
                 import mantle
                 mantle.follow(n,u)
             m.update(u)

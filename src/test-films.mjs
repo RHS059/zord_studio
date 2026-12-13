@@ -18,7 +18,7 @@ function createStage(){
  const renderer={
   getContext(){return {readPixels(){}}},getPixelRatio(){return 1},setPixelRatio(){},setRenderTarget(){},getRenderTarget(){},
   setSize(w,h){size.set(w,h)},getSize(t){return t.copy(size)},getDrawingBufferSize(t){return t.copy(size)},
-  capabilities:{getMaxAnisotropy(){return 4}},shadowMap:{},render(scene){scene.updateMatrixWorld(true)}
+  capabilities:{getMaxAnisotropy(){return 4}},shadowMap:{},render(scene){this.lastScene=scene;scene.updateMatrixWorld(true)}
  }
  const shadow=new T.Object3D()
  return {scene,camera,controls,renderer,shadow}
@@ -26,7 +26,7 @@ function createStage(){
 const code=original.slice(0,original.indexOf('function createStage()'))+mockStage+
   original.slice(original.indexOf('// Estimate each'),original.lastIndexOf('watchRelease()')).replace(' function tick(now){',`
  globalThis.controller={screen,seek,changeEdition,play,studio,resize,enterPose,exitPose,tick,openModel,
-   get state(){return {edition,filmId,model,production,feature,playing,progress,camera,stops,cinematic,posing,status:notice.textContent,reel}}}
+   get state(){return {edition,filmId,model,production,feature,playing,progress,camera,stops,cinematic,posing,poseRig,selected,groups,rendered:renderer.lastScene,status:notice.textContent,reel}}}
  function tick(now){`)+ '\nglobalThis.start=boot'
 const bundle=await build({stdin:{contents:code,resolveDir:process.cwd()+'/src'},bundle:true,write:false,format:'iife',define:{__PACK_SIZES__:JSON.stringify(sizes)}})
 const elements=new Map()
@@ -86,6 +86,25 @@ if(route.startsWith('#watch')){
  assert.equal(api.state.filmId,/^#watch-(mastodon-cannons|mastodon|tiger|thunder|mega-tiger|falcon)/.exec(route)?.[1]||'ninja')
  assert(!api.state.playing)
 }else if(route==='#ninja')assert(!api.state.cinematic)
+if(route==='#blue-wolf'||route==='#wolf-arm'){
+ for(const skin of ['Modern','Classic','Enamel','Modern']){
+  await api.changeEdition(skin)
+  assert.equal(api.state.edition,skin)
+  if(route==='#blue-wolf'){
+   const {selected,groups,model,cinematic,posing}=api.state
+   assert.ok(!posing&&!cinematic&&model.visible)
+   assert.equal(groups[selected]?.name,'Wolf')
+   assert.deepEqual([...actors(model).keys()],['Wolf'],skin+' solo Wolf')
+   continue
+  }
+  assert(api.state.posing&&!api.state.cinematic)
+  for(const joint of ['Wolf_master','Wolf_elbow']){
+   const pin=api.state.poseRig.getObjectByName(joint)
+   assert.ok(Math.abs(pin.rotation.x+32.5*Math.PI/180)<1e-5,skin+' '+joint+' inspection angle')
+  }
+ }
+ if(api.state.posing)api.exitPose()
+}
 const mastViews=['mastodon','mastodon-arms','mastodon-cannons','ninja-arms','ninja-cannons']
 if(mastViews.includes(route.slice(1)))assert.equal(window.mastodonView,route.slice(1))
 function actors(set){
@@ -349,7 +368,9 @@ for(const skin of ['Classic','Enamel','Modern']){
 function checkView(view){
  api.tick(performance.now())
  assert.equal(window.mastodonView,view)
- const {model,feature,camera}=api.state,names=actors(feature.set)
+ // Direct animal and arm links use Studio. Film routes start in City.
+ // Inspect the scene submitted to the renderer in either environment.
+ const {model,rendered,camera}=api.state,names=actors(rendered)
  assert(names.has('Mastodon'),view)
  assert.equal(model.visible,view.startsWith('ninja-'))
  if(model.visible)joined(names,view==='ninja-arms',view)
@@ -368,7 +389,7 @@ for(const skin of ['Classic','Enamel','Modern']){
  api.openModel(0)
  api.tick(performance.now())
  assert(!window.mastodonView)
- const names=actors(api.state.feature.set)
+ const names=actors(api.state.rendered)
  assert(!names.has('Mastodon')&&names.has('Ape')&&names.has('Wolf'))
 }
 console.log('Mastodon studio routes, buttons, both cast changes and all three finishes passed.')

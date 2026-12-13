@@ -2,6 +2,7 @@
  * sources. Joint angles, pivots and distances remain in model space. */
 import {wallRun} from './wall-run.js'
 import {setElbowBend} from './ape-elbow.js'
+import {bendElbow} from './ninja-elbow.js'
 import {Euler,Quaternion,Vector3} from 'three'
 const D=Math.PI/180, tau=2*Math.PI
 const mix=(a,b,t)=>a+(b-a)*t
@@ -470,9 +471,7 @@ export function choreography(model,timeline,clips){
  }
  function shoulder(n,s,reach,side,bend){
   turn(n,V(s*1.91,7.68,0),rot(-reach,0,0).multiply(rot(0,0,s*side)))
-  spin(n+'_elbow',-bend)
-  // The forearm carries the final leaf. Sweep seven leaves around the same bearing.
-  for(let i=1;i<8;i++)spin(n+'_Mantle_'+i,-bend*i/8)
+  bendElbow(key=>bones[key],n,-bend*D)
  }
  function wristDock(shot){
   const {u,id}=shot
