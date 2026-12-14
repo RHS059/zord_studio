@@ -1,6 +1,7 @@
 /** Film choreography uses the original GLB channels as independent motion
  * sources. Joint angles, pivots and distances remain in model space. */
 import {wallRun} from './wall-run.js'
+import {ninjaStride} from './ninja-stride.js'
 import {setElbowBend} from './ape-elbow.js'
 import {bendElbow} from './ninja-elbow.js'
 import {Euler,Quaternion,Vector3} from 'three'
@@ -584,6 +585,7 @@ export function choreography(model,timeline,clips){
    }
   }
  }
+ const runTrack=ninjaStride(bones,read,streetTransform)
  let last=0
  return (shot,timeSeconds)=>{
   if(!shot){
@@ -607,5 +609,6 @@ export function choreography(model,timeline,clips){
   else if(shot.mastodon&&shot.frame>=1205&&shot.frame<1257)mastodonClose(shot)
   else if(id.endsWith('-glove'))wristDock(shot)
   else if(show)finale(shot)
+  if(!shot.mastodon&&!('falconTime' in shot)&&shot.frame<995)runTrack(shot)
  }
 }

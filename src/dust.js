@@ -237,7 +237,7 @@ function sunWheel(parent,camera){
  }
 }
 
-export function dust(scene,renderer,camera,model){
+export function dust(scene,renderer,camera,model,finish){
  const parent=new T.Group()
  parent.name='Practical effects'
  scene.add(parent)
@@ -350,7 +350,7 @@ export function dust(scene,renderer,camera,model){
  }
  spray('Ape',-8,-6.56,-.86,.96)
  const right=new T.Vector3(),up=new T.Vector3(),view=new T.Vector3()
- const makeJet=ninjaSparks({renderer,view,face,glare,randomSeed})
+ const makeJet=ninjaSparks({renderer,view,face,glare,randomSeed,finish})
  function latch(id,bone,x,y,z,power,side){
   const t=timing[id],jet=makeJet(id,bone,x,y,z,power,side)
   arcs.push({id,bone,t,x,y,z,power,flash:true,jet})

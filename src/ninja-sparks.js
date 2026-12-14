@@ -15,7 +15,7 @@ const drag=t=>(1-Math.exp(-2.1*t))/2.1
 
 // One pre-seeded fan per socket. The film clock is the only time source;
 // no delta time, pose caches or emit-once flags to reset on a seek.
-export function ninjaSparks({renderer,view,face,glare,randomSeed}){
+export function ninjaSparks({renderer,view,face,glare,randomSeed,finish}){
  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
  const rand=randomSeed(47091)
  const center=new Vector3(),velocity=new Vector3(),axis=new Vector3(),width=new Vector3()
@@ -68,6 +68,7 @@ export function ninjaSparks({renderer,view,face,glare,randomSeed}){
     if(age<.25)face(x,y,z,.42*scale,.42*scale,0,1,.43,.12,.19*cut*(1-age*4),0,glare)
     return
    }
+   finish?.contact(center,scale,age,cut)
    if(age<.2){
     const heat=cut*Math.exp(-age*19)
     face(x,y,z,1.07*scale,1.07*scale,0,1,.27,.038,.69*heat,0,glare)

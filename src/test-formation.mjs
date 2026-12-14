@@ -35,22 +35,24 @@ for(const key of ['asset','modernAsset','enamelAsset']){
  const effectsRoot=new Group(), update=dust(effectsRoot,null,camera,scene)
  const gravel=effectsRoot.getObjectByName('Asphalt chips'), dustMesh=effectsRoot.getObjectByName('Suspended road dust')
  const distance=filmRoad(timeline)
- // Use the actual stride range of each hinge in the original run as a
- // bound. The Wolf's carpal hinges flex faster than the other actors'.
- const limits=new Map()
- for(let f=696;f<760;f++){
-  const s=reel.at(f/24)
-  run(s,s.clock)
-  scene.traverseVisible(o=>{
-   if(o.isMesh)return
-   const v=limits.get(o)??{max:0,q:o.quaternion.clone()}
-   v.max=Math.max(v.max,o.quaternion.angleTo(v.q))
-   v.q.copy(o.quaternion)
-   limits.set(o,v)
-  })
- }
  const runners=['Ape','Frog','Wolf','Bear','Crane']
  for(const [cut,film,first,last] of [['Ninja',reel,696,822],['Falcon',falconCut(reel),556,632]]){
+  // Ninja and Falcon now use different gaits. Measure each film's own
+  // first 64 source frames, including the untrimmed Falcon pre-roll.
+  // Keep the same per-joint tolerance on the continuation of each run.
+  const limits=new Map()
+  for(let f=696;f<760;f++){
+   const s=reel.at(f/24)
+   if(cut==='Falcon')s.falconTime=null
+   run(s,s.clock)
+   scene.traverseVisible(o=>{
+    if(o.isMesh)return
+    const v=limits.get(o)??{max:0,q:o.quaternion.clone()}
+    v.max=Math.max(v.max,o.quaternion.angleTo(v.q))
+    v.q.copy(o.quaternion)
+    limits.set(o,v)
+   })
+  }
   assert.equal(Math.round(film.chapters.find(([name])=>name==='Formation')[1]*24),first)
   const start=distance(film.at(first/24)), traces=[]
   const log={minAdvance:Infinity,maxAdvance:0,peakCameraStep:0,peakAngle:0,peakJoint:'',peakScreen:0}

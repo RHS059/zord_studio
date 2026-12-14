@@ -21,6 +21,7 @@ import {choreography} from './choreography.js'
 import {city} from './city.js'
 import {installWallSet} from './wall-set.js'
 import {dust} from './dust.js'
+import {ninjaFinish} from './ninja-finish.js'
 import {sky} from './sky.js'
 import {filmCamera} from './camera.js'
 import {compileTimeline} from './timeline.mjs'
@@ -215,7 +216,8 @@ function createFilm(renderer,camera,studio,model){
  }
  const filmLayer=new T.Group()
  filmLayer.name='Film effects';set.add(filmLayer)
- const effects=dust(filmLayer,renderer,camera,model)
+ const finish=ninjaFinish(renderer,camera)
+ const effects=dust(filmLayer,renderer,camera,model,finish)
  const flyby=falcon(filmLayer)
  const viaduct=bridge(filmLayer,renderer,camera,model)
  const construction=gantry(filmLayer)
@@ -250,7 +252,7 @@ function createFilm(renderer,camera,studio,model){
   skyline(t,travel,root);street(t,travel,root)
   dome.material.uniforms.daylight.value=-.07
  }
- function leave(current){flyby(null,0,current);filmLayer.visible=false}
+ function leave(current){flyby(null,0,current);filmLayer.visible=false;finish.dispose()}
  const lenses=new WeakMap()
  const glass=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
@@ -337,6 +339,7 @@ function createFilm(renderer,camera,studio,model){
   skyline(take.clock,travel,current,take)
   street(take.clock,travel,current,take)
   wallShadows(current,take)
+  finish.reset()
   effects(t,stride,current,take)
  }
  // Non-Ninja productions have their own actors, cuts and ground effects.
@@ -367,7 +370,7 @@ function createFilm(renderer,camera,studio,model){
   street(seconds,travel,root,shot)
   wallShadows(null)
  }
- return {set,update,inspect,leave,show}
+ return {set,update,inspect,leave,show,finish}
 }
 // The Films button can be used from a Studio page before the native rigs
 // have loaded. Acquire the audio device inside this first user gesture.
@@ -966,13 +969,17 @@ async function boot(){
   window.dispatchEvent(new CustomEvent('returnToStudio',{detail:returnView}))
   $('startFilm').focus({preventScroll:true})
  }
+ function drawMovie(){
+  renderer.render(feature.set,camera)
+  if(filmId==='ninja')feature.finish.present(lean)
+ }
  function play(){
   if(busy)return
   if(playing)return toggle(false)
   if(selected||progress>=.99999){rotate(false);follow(true);showAll(0)}
   if(cinematic&&feature.warmed!==(production||model)){
    // Compile the set and draw the starting frame before starting either clock.
-   renderer.render(feature.set,camera)
+   drawMovie()
    const gl=renderer.getContext()
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
    feature.warmed=production||model
@@ -1579,7 +1586,7 @@ async function boot(){
   }
   prevTime=now
   if(dirty){
-   if(cinematic)renderer.render(feature.set,camera)
+   if(cinematic)drawMovie()
    else{
     const root=posing?poseRig:mast?.root||bird.root||model
     if(cityView)feature??=createFilm(renderer,camera,scene,model)
@@ -1600,7 +1607,7 @@ async function boot(){
   // Exact production frames use the same sampler, cameras and street lighting.
   window.renderMovieFrame=seconds=>{
    seek(T.MathUtils.clamp(seconds/reel.duration,0,1))
-   renderer.render(feature.set,camera)
+   drawMovie()
    return canvas.toDataURL('image/jpeg',.94).split(',')[1]
   }
  }else tick(performance.now())
