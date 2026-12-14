@@ -16,7 +16,9 @@ export function wallCamera(r,shot){
   return frame('split',[.68-.91*u,.53,19.1+1.56*u],[0,3.58+.48*u,.19],
    34+6*u,.64*(1-u),1.79)
  }
- const left=f<1146,side=left?-1:1,name=left?'Ape':'Wolf'
+ // Keep the impact and first compression in the same shot. The original
+ // one-frame hold could skip Ape's entire latch at a low playback FPS.
+ const left=f<(shot.mastodon?1146:1150),side=left?-1:1,name=left?'Ape':'Wolf'
  const begin=left?1094:1146,release=left?1121:1161,close=left?1135:1174
  const center=r.center(name)
  if(f<release){
@@ -50,6 +52,16 @@ export function wallCamera(r,shot){
  const shock=recoil(f-(left?1145:1184))
  const target=V(center.x*.37+side*(2.04-1.08*u),
   lerp(9.21,6.40,u)*.78+.22*center.y+.049*shock,.43*(1-u))
+ let fov=35.4-3.4*u
+ if(!shot.mastodon){
+  // Follow the long arm through its final swing, then stop panning
+  // when the bearing meets the torso. Leave the wrist in the frame.
+  const hit=left?1145:1184,settle=smoothstep(f,hit-4,hit)
+  const guide=r.point('Bear',[side*1.66,.51,.42])
+  target.lerp(center,.30*smoothstep(f,close,hit-5)*(1-settle))
+  target.lerp(guide,.49*settle)
+  fov+=4.6*smoothstep(f,close,hit-4)+1.3*settle
+ }
  return frame(left?'ape-lock':'wolf-lock',[side*(6.25-1.24*u)+.046*shock,.51,7.1-.88*u],target,
-  35.4-3.4*u,side*(1.92-1.4*u+.93*shock),1.19-.31*u)
+  fov,side*(1.92-1.4*u+.93*shock),1.19-.31*u)
 }

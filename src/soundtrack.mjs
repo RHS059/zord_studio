@@ -1,3 +1,4 @@
+import {ninjaContacts,renderContact,contactRate,scoreDips} from './ninja-sound.mjs'
 import {mastodonCues,mastodonRate,mastodonSounds} from './mastodon-cues.mjs'
 
 // One context and one sample clock for the three aligned stems and the FX
@@ -5,12 +6,14 @@ import {mastodonCues,mastodonRate,mastodonSounds} from './mastodon-cues.mjs'
 // changes touch only the two drum gains, including during an active effect.
 export function soundtrack(audio,duration,blocked,position,device,cues,samples){
  const variants=mastodonCues(cues.ninja||[])
+ const contacts=ninjaContacts(cues.ninja||[])
  const tracks={...cues,...variants}
- let generated
- function prepareVoices(){
+ if(contacts.length)tracks.ninja=[...cues.ninja,...contacts]
+ let generated,accents,updateDips
+ function prepareVoices(entries,rate){
   const bank={}
-  for(const [id,pcm] of Object.entries(mastodonSounds())){
-   const buffer=ctx.createBuffer(1,pcm.length,mastodonRate)
+  for(const [id,pcm] of entries){
+   const buffer=ctx.createBuffer(1,pcm.length,rate)
    buffer.getChannelData(0).set(pcm)
    bank[id]={buffer,start:0,duration:buffer.duration}
   }
@@ -30,6 +33,7 @@ export function soundtrack(audio,duration,blocked,position,device,cues,samples){
   if(!Number.isFinite(value))return
   levels.set(key,Math.max(0,Math.min(1,value)))
   if(buses.has(key))fade(buses.get(key),level(key))
+  if(key==='effects'||key.startsWith('actor:'))updateDips?.()
  }
  function select(edition){
   modern=edition==='Modern'
@@ -93,14 +97,42 @@ export function soundtrack(audio,duration,blocked,position,device,cues,samples){
   }
   return source
  }
+ // Playback-local gain stages leave user levels, FX and drum selection
+ // independent. Dropping an actor's gain also removes its score dips.
+ function shade(stems,when,elapsed){
+  const nodes=stems.map(node=>gain(node))
+  function schedule(live=false){
+   const now=ctx.currentTime
+   const begin=live?Math.max(when,now+.008):when
+   const points=scoreDips(contacts,elapsed+begin-when,zord=>level('effects')*level(actor(zord)))
+   for(const [i,node] of nodes.entries()){
+    const param=node.gain
+    if(live){
+     const current=param.value
+     param.cancelScheduledValues(now)
+     param.setValueAtTime(current,now)
+    }
+    for(const [time,value] of points){
+     // Give the score a little more space than the rhythm section.
+     const amount=i?1-(1-value)*.72:value
+     if(time===0&&!live)param.setValueAtTime(amount,begin)
+     else param.linearRampToValueAtTime(amount,begin+time)
+    }
+   }
+  }
+  schedule()
+  updateDips=()=>schedule(true)
+  return nodes
+ }
  function pause(){
   ++token
+  updateDips=null
   for(const source of active){source.stop();source.onended?.()}
   start=null
  }
  function effects(film,when,elapsed,length){
   for(const cue of tracks[film]||[]){
-   const sample=samples[cue.id]??generated?.[cue.id]
+   const sample=samples[cue.id]??generated?.[cue.id]??accents?.[cue.id]
    if(!sample)continue
    const {at,rate=1,pan=0,gain:value=1}=cue
    // Resume overlapping cues at the correct sample even when pitched.
@@ -137,13 +169,17 @@ export function soundtrack(audio,duration,blocked,position,device,cues,samples){
    const ready=preload()
    await Promise.all([ready,ctx?.resume()])
    if(request!==token)return
-   if(variants[film]&&!generated)generated=prepareVoices()
+   if(variants[film]&&!generated)generated=prepareVoices(Object.entries(mastodonSounds()),mastodonRate)
+   const enhance=film==='ninja'&&contacts.length>0
+   if(enhance&&!accents)accents=prepareVoices(contacts.map(c=>[c.id,renderContact(c)]),contactRate)
    const offset=Math.max(origin,Math.min(duration,Math.max(seconds,position())))
    if(offset>=duration)return
    const when=ctx.currentTime+.018
    start=when-offset
-   for(const [i,node] of [bus('music'),rock,amen].entries()){
-    const stem=voice(buffers[i],node)
+   const stems=[bus('music'),rock,amen]
+   const outputs=enhance?shade(stems,when,offset-origin):stems
+   for(const [i,node] of outputs.entries()){
+    const stem=voice(buffers[i],node,enhance?[node]:[])
     stem.start(when,offset,duration-offset)
    }
    effects(film,when,offset-origin,duration-origin)

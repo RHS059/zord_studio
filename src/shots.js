@@ -48,18 +48,36 @@ function glove(r,{actor,u,frame,endFrame}){
  const travel=smoothstep(u,.02,.45),end=smoothstep(u,.39,.96)
  // From the plate to the coloured wrist pivot and the closing fingers.
  const dir=1.15-.25*travel-(sign>0?.115:.235)*end
- const offset=4.75-.66*travel-.43*end
+ const offset=4.81-.66*travel-.43*end+(sign>0?.62:.18)*travel
  const p=r.center(actor+'_glove')
  const lag=Math.max(0,u*(endFrame-frame)-11)
  const kick=Math.sin(lag*1.31)*Math.exp(-.29*lag)
- p.y+=.65-.49*travel-.15*end+.041*kick
+ // Track the wrist rim in local coordinates as it seats, not the
+ // changing center of the closing fingers. Then rack back to the fist.
+ const rim=r.point(actor+'_glove',sign<0?[-.42,.17,.57]:[.38,-.05,.53])
+ p.y+=.54-.46*travel-.08*end
+ p.lerp(rim,.54*smoothstep(u,.14,.41)*(1-smoothstep(u,.54,.82)))
+ p.y+=.041*kick
  p.z+=.054*kick
- return look(r,p,[sign*offset*Math.sin(dir),-.47+.49*u,offset*Math.cos(dir)],44-10*travel-3*end,sign*(5-4.25*end),1.12)
+ const fov=46-9*travel-(sign>0?0:3)*end
+ return look(r,p,[sign*offset*Math.sin(dir),-.47+.49*u,offset*Math.cos(dir)],fov,sign*(5-4.25*end),1.12)
+}
+function emblem(r,u){
+ // Tilt toward the actual chrome edge, not the jaw behind it. Leave
+ // room at both ends for the crossbar discharge, even in portrait.
+ const target=r.point('Bear_•_retracting_crossbar',[.07,.05,.28])
+ return {target,from:add(target,[1.18-.6*u,-.27+.15*u,2.31-.29*u])}
 }
 function finish(r,s){
  const k=s.id==='hero-rise'?s.u:1
  const u=s.id==='hero'?s.u:0
  const drift=1-(1-k)**3
+ if(!s.mastodon){
+  // Carry the last chest frame into one uninterrupted pullback.
+  const {from,target}=emblem(r,1)
+  return r.frame(from.lerp(new V(7.08+.3*u,1.04,10.69+.64*u),drift),
+   target.lerp(new V(0,4.21,.53),drift),31+16*drift-1.36*u,-1.5+1.7*drift,1.38-.24*drift)
+ }
  const target=at(r,'Bear',0,-.1,.82).lerp(new V(0,4.21,.53),drift)
  return r.frame(xyz([1.98,5.21,3.55],[7.08+.3*u,1.04,10.69+.64*u],drift),target,34+13*drift-1.36*u,4-3.8*drift,1.04)
 }
@@ -112,14 +130,20 @@ export const takes={
    const p=at(r,'Frog',0,-.43-.59*kick,1.06-.58*kick)
    return r.frame([-3.4+2.89*u,.47+.44*kick,4.58+.86*kick],p,46+6*kick,1.19-1.88*u,1.37)
  },
- 'torso-lock'(r,{u}){
+ 'torso-lock'(r,{u,mastodon}){
    // From the kerb, tilt down with the falling assembly and let the
    // camera drift toward the trailing knee as the weight settles.
    const f=u*81,hit=smoothstep(f,34,54),rise=smoothstep(f,62,96)
    const lift=smoothstep(f,0,22)*(1-smoothstep(f,22,43))
    const impulse=(d,w)=>d<0?0:Math.sin(d*w)*Math.exp(-.235*d)
    const shock=.79*impulse(f-45,1.44)+1.05*impulse(f-54,1.05)
-   const to=[0,3.85+1.72*lift-1.15*hit+1.11*rise,-.42+rise*.71]
+   let to=[0,3.85+1.72*lift-1.15*hit+1.11*rise,-.42+rise*.71]
+   if(!mastodon){
+    // The locking rail, rather than the falling mass center, leads
+    // the tilt briefly. Keep both feet in view for the kneeling stop.
+    const rail=r.point('Bear',[0,-.99,.62])
+    to=xyz(to,rail.toArray(),.28*smoothstep(f,34,48)*(1-smoothstep(f,55,69)))
+   }
    const from=[6.58+1.56*hit-2.96*rise+.036*shock,.505+.060*shock,7.92-2.54*hit+1.72*rise]
    return r.frame(from,to,63+6*lift-11*hit+15*rise,.54-.91*u+.68*shock,1.09)
  },
@@ -131,15 +155,31 @@ export const takes={
    const f=21*shot.u,t=Math.max(0,f-7),u=(f-3)/18
    const shock=Math.sin(t*1.5)*Math.exp(-t*.285)
    const p=at(r,'Crane',0,.05+.053*shock,.12)
+   if(!shot.mastodon){
+    const reveal=smoothstep(t,2,11)
+    p.lerp(r.point('Bear',[0,1.26,.43]),.33*(1-reveal))
+    p.lerp(r.point('Visor_slide'),.72*reveal)
+   }
    return look(r,p,[.24-.39*u,.22+.05*shock,6.85-.53*u+.128*shock],39-1.43*u,-.6+u+.68*shock,1.34)
  },
  'ape-glove':glove,'wolf-glove':glove,
- 'city-reveal'(r,{u}){
+ 'city-reveal'(r,{u,mastodon,falconTime}){
+   if(!mastodon&&falconTime==null){
+    // Hold the full stance through the landing compression, then follow
+    // the rising fist. A fast early push-in used to lose both feet.
+    const k=.09*smoothstep(u,0,.36)+.91*smoothstep(u,.39,.96)
+    const p=at(r,'Bear',0,-2.13+1.45*k,.45+.32*k)
+    return look(r,p,[.15+2.7*k,-4.24+3.32*k,15.82-7.7*k],42+3.5*k,1.35-4*k,1.16+.27*k)
+   }
    const p=at(r,'Bear',0,-2.13+2.23*u,.45)
    const k=1-(1-u)**2
    return look(r,p,[.15+3.2*k,-4.24+3.86*k,15.82-9*k],42+1.87*u,1.35-4*u,1.28)
  },
- 'chest-flash'(r,{u}){
+ 'chest-flash'(r,{u,mastodon}){
+   if(!mastodon){
+    const {from,target}=emblem(r,u)
+    return r.frame(from,target,34-3*u,-1.5,1.38)
+   }
    return look(r,at(r,'Bear_•_mouth_rail',0,.17,.52),[1.54-.34*u,-.31,2.21-.65*u],33-3*u,-1.6,1.16)
  },
  'hero-rise':finish,'hero':finish

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {ninjaSparks,streakTexel} from './ninja-sparks.js'
 import * as moves from './choreography.js'
 import {wallSet} from './wall-set.js'
 import reel from './timeline.json' with {type:'json'}
@@ -43,6 +44,7 @@ function atlas(light){
   for(let i=0;i<n;i++)for(let h=0;h<n;h++){
    const x=(h+.5)/n*2-1,y=(i+.5)/n*2-1,r=Math.hypot(x,y),noise=field[i*n+h]
    const j=((i+n*(q>>1))*w+h+(q%2)*n)*4
+   if(light&&q===2){streakTexel(pixels,j,x,y);continue}
    let value=1,alpha
    if(light){
     alpha=q===0 ? Math.exp(-r*5.5)*(1-smooth(r)) : smooth(1-Math.abs(y))*smooth(1-Math.abs(x)**2)
@@ -347,15 +349,17 @@ export function dust(scene,renderer,camera,model){
   spray('wolf-bridge','bridge-hit',s*.46,-1,.94)
  }
  spray('Ape',-8,-6.56,-.86,.96)
+ const right=new T.Vector3(),up=new T.Vector3(),view=new T.Vector3()
+ const makeJet=ninjaSparks({renderer,view,face,glare,randomSeed})
  function latch(id,bone,x,y,z,power,side){
-  const t=timing[id]
-  arcs.push({id,bone,t,x,y,z,power,flash:true})
+  const t=timing[id],jet=makeJet(id,bone,x,y,z,power,side)
+  arcs.push({id,bone,t,x,y,z,power,flash:true,jet})
   for(let i=0;i<18;i++){
    const phi=(rand()-.46)*2.44,speed=(1.29+rand()*3.55)*power
    arcs.push({id,bone,t:t+rand()*.083,x,y,z,power,dx:Math.cos(phi)*speed*side,
     dy:Math.sin(phi)*speed+.49,dz:(rand()-.38)*3,life:.17+rand()*.38,scale:.55+rand()*.75})
   }
-  for(let i=0;i<7;i++)steam.push({id,bone,t:t+rand()*.08,x,y,z,power,dx:side*(.28+rand()*1.52),dz:(rand()-.35)*1.4,dy:.24+rand()*.74,q:i%4,life:.61+rand()*.51})
+  for(let i=0;i<7;i++)steam.push({id,jet,bone,t:t+rand()*.08,x,y,z,power,dx:side*(.28+rand()*1.52),dz:(rand()-.35)*1.4,dy:.24+rand()*.74,q:i%4,life:.61+rand()*.51})
  }
  for(const s of [-1,1]){
   latch('body','Bear',s*.65,-.99,.62,.72,s)
@@ -376,7 +380,6 @@ export function dust(scene,renderer,camera,model){
    phase:rand()*tau,w:deep?5+rand()*6:3+rand()*3.7,h:deep?3+rand()*4:.61+rand()*1.22,
    alpha:deep?.192:.114,q:i%4})
  }
- const right=new T.Vector3(),up=new T.Vector3(),view=new T.Vector3()
  let ax,ay,az,bx,by,bz
  function face(x,y,z,w,h,a,r,g,b,opacity,q,layer=smoke){
   const d=(camera.position.x-x)*view.x+(camera.position.y-y)*view.y+(camera.position.z-z)*view.z
@@ -653,18 +656,28 @@ export function dust(scene,renderer,camera,model){
   rubble.count=count
   rubble.visible=count>0
   if(count)rubble.instanceMatrix.needsUpdate=rubble.instanceColor.needsUpdate=true
+  // Falcon tags its shared pre-roll with falconTime:null. Both recuts
+  // retain their original arcs and offsets, including Mastodon overrides.
+  const ninja=!shot.mastodon&&!('falconTime' in shot)
   for(const p of steam){
    if(lockShot[p.id]!==id||yoke&&p.id==='wolf-shoulder')continue
    const a=clock-p.t,k=a/p.life
    if(k<0||k>=1)continue
    const v=(1-Math.exp(-4*a))*.59*p.power,w=(.16+Math.sqrt(k)*.8)*p.power
-   const origin=joint(p.bone)
-   face(origin.x+p.x+v*p.dx,origin.y+p.y+a*p.dy,origin.z+p.z+v*p.dz,w,w*.9,a*p.dx,
+   const origin=ninja?p.jet.point(bones):joint(p.bone)
+   if(!origin)continue
+   if(!ninja)origin.set(origin.x+p.x,origin.y+p.y,origin.z+p.z)
+   face(origin.x+v*p.dx,origin.y+a*p.dy,origin.z+v*p.dz,w,w*.9,a*p.dx,
     .61,.5+k*.12,.36+k*.23,.28*smooth(a*14)*(1-smooth(k)),p.q)
   }
   for(const p of arcs){
    if(lockShot[p.id]!==id||yoke&&p.id==='wolf-shoulder')continue
    const a=clock-p.t
+   if(ninja){
+    // Match the timeline's frame snap after progress → seconds round trips.
+    if(p.flash)p.jet.draw(bones,Math.abs(a*reel.fps)<1e-7?0:a)
+    continue
+   }
    if(a<0||a>.66)continue
    const origin=joint(p.bone)
    const x0=origin.x+p.x,y0=origin.y+p.y,z0=origin.z+p.z

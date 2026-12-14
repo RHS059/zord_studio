@@ -383,7 +383,8 @@ export function choreography(model,timeline,clips){
   }
   const y=mix(mix(3.61,restY,loaded),height,recovery)-settleLoad(f-104)
   const z=mix(mix(-.34,-1.1,ease(plant-1,strike,f)),hipZ,recovery)
-  const pitch=7*ready+8*ease(plant,strike+3,f)-3.9*ease(strike+3,strike+11,f)-11.1*ease(66,100,f)
+  const catchLoad=shot.mastodon?0:compression(fallAt,strike,strike+11,f)
+  const pitch=7*ready+8*ease(plant,strike+3,f)-3.9*ease(strike+3,strike+11,f)-11.1*ease(66,100,f)+1.45*catchLoad
   pelvis(y,z,pitch)
   if(f<=strike){
    const h=mix(-3,4.5,loaded)
@@ -412,6 +413,15 @@ export function choreography(model,timeline,clips){
    const lift=flight*ready
    shift('Frog',0,lift,0);shift('Bear',0,lift*settle,0)
   }
+  if(!shot.mastodon&&f>plant-5&&f<fallAt){
+   // Get square with the pitched saddle first, then drive down its
+   // normal. Give the locking stroke finite speed at the contact frame.
+   const guide=ease(plant-5,plant+1,f),d=fallAt-f
+   const travel=V(0,d*(.126-.010*d),0).applyQuaternion(Frog.quaternion)
+   const receiver=V(0,2.15,.33).applyQuaternion(Frog.quaternion).add(Frog.position)
+   Bear.position.lerp(receiver.add(travel),guide)
+   Bear.quaternion.slerp(Frog.quaternion,guide)
+  }
  }
  const chase=wallRun(bones,read,channels)
  function connect(shot){
@@ -425,9 +435,11 @@ export function choreography(model,timeline,clips){
   // and absorb the latch impulse without lifting either of the soles.
   // The already seated yoke shifts its weight over the planted hips.
   const yoke=shot.mastodon==='arms'
-  const load=yoke?settleLoad(f-1087)+.108*bell(1094,1113,1140,f)+.078*bell(1138,1155,1181,f)+.097*compression(7,10,20,age):
+  const ninja=!shot.mastodon
+  const catchLoad=ninja?.037*compression(0,4,14,red)+.039*compression(0,4,14,age)+.027*compression(7,10,18,age):0
+  const load=catchLoad+(yoke?settleLoad(f-1087)+.108*bell(1094,1113,1140,f)+.078*bell(1138,1155,1181,f)+.097*compression(7,10,20,age):
    settleLoad(f-1087)+.052*bell(-12,-2,10,red)+.117*compression(0,4.4,16,red)
-   +.064*bell(-14,-2,11,age)+.142*compression(0,4.6,16,age)+.097*compression(7,10,20,age)
+   +.064*bell(-14,-2,11,age)+.142*compression(0,4.6,16,age)+.097*compression(7,10,20,age))
   const shiftZ=yoke?.095*bell(1091,1117,1145,f)-.046*bell(1140,1156,1184,f):-.047*bell(-9,5,18,red)-.073*bell(-10,6,21,age)
   if(f<1087)torso({elapsed:(f-995)/24})
   else stand(load,shiftZ,['Bear'])
@@ -440,12 +452,27 @@ export function choreography(model,timeline,clips){
      const near=ease(-18,-8,impact)*Math.min(1,-impact/4.65)
      shift(n,s*.43*near,-2.94*near,0)
     }
-    if(impact>-2.5)turn(n,V(s*1.91,7.553-load,shiftZ-.067),rot(0,0,s*6*ease(-2.5,0,impact)))
+    if(ninja&&impact>-9){
+     // The root isn't the coupling. Solve from the actual keyed pin,
+     // not the center of the turning animal. The last two frames slide
+     // along the bearing axis; nothing snaps vertically at the edit.
+     const o=bones[n],guide=ease(-9,-2,impact)
+     const pin=s<0?V(.07,1.20,0):V(.52,0,0)
+     const gap=-impact*(.40+.07*ease(1,5,-impact))
+     spin(n,0,0,s*6*ease(-6,-2,impact))
+     const dock=V(s*(1.91+gap),7.553-load,shiftZ-.067)
+     o.position.lerp(dock.sub(pin.applyQuaternion(o.quaternion)),guide)
+    }else if(impact>-2.5)turn(n,V(s*1.91,7.553-load,shiftZ-.067),rot(0,0,s*6*ease(-2.5,0,impact)))
     continue
    }
    read(n,360)
    const open=ease(10,20,age),sag=compression(0,4.8,15,impact)
-   shoulder(n,s,2*open+3.1*sag,mix(6,13,open)+4.2*sag,7.2*bell(2,8,20,impact))
+   // The loaded arm absorbs the hit; its forearm and the opposite
+   // shoulder follow a few frames later. Keep each pin at its seat.
+   const echo=ninja?compression(1,5,13,age)*(s<0?1:0)+.6*compression(8,11,18,age):0
+   const flex=bell(2,8,20,impact)
+   shoulder(n,s,2*open+(ninja?4.8:3.1)*sag+2.7*echo,
+    mix(6,13,open)+(ninja?5.9:4.2)*sag+1.6*echo,(ninja?11:7.2)*flex+3.5*echo)
    shift(n,0,height-load-4.807,hipZ+shiftZ-.437)
   }
   // The wrist close-up plays the slide into the forearm. Keep the face
@@ -471,6 +498,14 @@ export function choreography(model,timeline,clips){
   if(yoke)Crane.position.y+=11*bank
   spin('Crane',-5*approach,12*approach,6*soar-8*approach)
   shift('Crane',0,height-4.807-load*seat,hipZ-.437+shiftZ*seat)
+  if(ninja){
+   // Capture the neck centerline before the plunge. Compress around the
+   // seated socket, lift the visor and let the actuator settle to neutral.
+   const guide=ease(-2,3,age),dip=compression(7,10,15,age)
+   const level=bell(-9,1,6,age)
+   Crane.position.z+=shiftZ*(1-seat)*guide
+   spin('Crane',8*level+4.5*dip-2.3*bell(11,15,20,age),-7*level,4*level)
+  }
  }
  function shoulder(n,s,reach,side,bend){
   turn(n,V(s*1.91,7.68,0),rot(-reach,0,0).multiply(rot(0,0,s*side)))
@@ -492,12 +527,13 @@ export function choreography(model,timeline,clips){
   // the authored finger channels alone. No shell or mesh change.
   const retract=(red?221:220)+(red?25:29)*ease(.025,.332,u)
   for(const [out,spline] of headClips[n])out.fromArray(spline.evaluate(retract/24))
-  const curl=262+28*clip((u-.425)/.488)
+  const curl=262+28*ease(.425,.913,u)
   for(const [out,spline] of handClips[n])out.fromArray(spline.evaluate(curl/24))
   const g=bones[n+'_glove']
   g.position.y-=1.82*a
-  g.position.x+=s*.36*a*a
-  g.quaternion.premultiply(rot(4*a,0,s*18*a*a))
+  const guide=1-ease(3,hit-2,frame)
+  g.position.x+=s*.36*a*guide
+  g.quaternion.premultiply(rot(4*a*guide,0,s*18*a*guide))
   if(red)bones.Wolf_glove.visible=false
   stand(.054*impact,-.03*impact)
  }
@@ -533,12 +569,19 @@ export function choreography(model,timeline,clips){
    const drive=ease(.41,.84,u)-.18*coil+.045*bell(.76,.88,1,u)
    const fist=ease(.53,.92,u)-.12*bell(.29,.53,.75,u)+.06*bell(.85,.94,1,u)
    planted(0,1.32*coil,drive,fist)
+   if(!shot.mastodon)spin('Crane',5*coil-1.7*bell(.60,.79,1,u),-6*bell(.19,.55,1,u))
   }else if(id==='chest-flash')planted(0,0,1)
   else{
    const frame=id==='hero'?15+20*u:15*u
    const hero=ease(.7,14,frame)+.033*bell(11,15,22,frame)
    const finish=ease(3,17,frame)+.08*bell(14,18,26,frame)
    planted(hero,.29*compression(15,19,30,frame),1-hero,1-finish,finish)
+   if(!shot.mastodon){
+    // Lead with the eyes. Counter the torso's turn toward camera left;
+    // the final low-angle lens is on camera right, below the visor.
+    const sight=ease(0,11,frame)+.054*bell(8,12,20,frame)
+    spin('Crane',5.2*sight+1.6*compression(15,18,26,frame),48*sight)
+   }
   }
  }
  let last=0
