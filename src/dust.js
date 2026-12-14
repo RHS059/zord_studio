@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {groundStrikes} from './ninja-dust.js'
+import {isNinja} from './ninja-steps.js'
 import {ninjaSparks,streakTexel} from './ninja-sparks.js'
 import * as moves from './choreography.js'
 import {wallSet} from './wall-set.js'
@@ -350,6 +352,7 @@ export function dust(scene,renderer,camera,model,finish){
  }
  spray('Ape',-8,-6.56,-.86,.96)
  const right=new T.Vector3(),up=new T.Vector3(),view=new T.Vector3()
+ const strikesOnRoad=groundStrikes({smoke,rubble,rock,tone,right,randomSeed})
  const makeJet=ninjaSparks({renderer,view,face,glare,randomSeed,finish})
  function latch(id,bone,x,y,z,power,side){
   const t=timing[id],jet=makeJet(id,bone,x,y,z,power,side)
@@ -445,7 +448,8 @@ export function dust(scene,renderer,camera,model,finish){
    offsets['team-'+actor]=[moves.laneShift(shot,actor),0,0]
   if(id==='mastodon-yoke')offsets['torso-lock']=empty
   if(id==='wolf-bridge')offsets[id]=[0,4,travel]
-  if(shotPoses[id])offsets[shotPoses[id]]=moves.streetTransform(shot,shotPoses[id])
+  const ninja=isNinja(shot)
+  if(shotPoses[id]&&!(ninja&&id==='bear-launch'))offsets[shotPoses[id]]=moves.streetTransform(shot,shotPoses[id])
   if(!nodes.has(activeModel)){
    const map={}
    activeModel.traverse(o=>{map[o.name]=o;if(o.userData.name)map[o.userData.name]=o})
@@ -455,6 +459,7 @@ export function dust(scene,renderer,camera,model,finish){
     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
     return o.geometry.boundingBox.min.x<-.66
    })
+   map.classicFootprints=broad
    map.wallBurst=wallBursts[broad?1:0]
    nodes.set(activeModel,map)
   }
@@ -571,7 +576,8 @@ export function dust(scene,renderer,camera,model,finish){
   // The camera cuts before the launch clouds and the last heel plant
   // have dispersed. They stay on the pavement under their own clock.
   const prev=id==='torso-lock'?'frog-rise':null
-  for(const p of powder){
+  const plants=ninja?strikesOnRoad(shot,bones.classicFootprints):-1
+  if(plants<0)for(const p of powder){
    const offset=offsets[p.band]??(prev===p.band?empty:null)
    if(!offset)continue
    const a=(p.unique?clock:t)-p.t,k=a/p.life
@@ -601,7 +607,7 @@ export function dust(scene,renderer,camera,model,finish){
       .348,.339,.32,alpha,p.q)
    }
   }
-  let count=0
+  let count=Math.max(0,plants)
   if(!yoke&&(id==='arms-lock'||id==='head-lock')){
    const {chips,fines}=bones.wallBurst
    // Powder peels off the wall, hangs for a beat, then sinks. Its plane
@@ -635,7 +641,7 @@ export function dust(scene,renderer,camera,model,finish){
     rubble.setMatrixAt(count++,rock.matrix)
    }
   }
-  for(const p of gravel){
+  if(plants<0)for(const p of gravel){
    const offset=offsets[p.band]
    if(!offset)continue
    let a=(p.unique?clock:t)-p.t
@@ -658,7 +664,6 @@ export function dust(scene,renderer,camera,model,finish){
   if(count)rubble.instanceMatrix.needsUpdate=rubble.instanceColor.needsUpdate=true
   // Falcon tags its shared pre-roll with falconTime:null. Both recuts
   // retain their original arcs and offsets, including Mastodon overrides.
-  const ninja=!shot.mastodon&&!('falconTime' in shot)
   for(const p of steam){
    if(lockShot[p.id]!==id||yoke&&p.id==='wolf-shoulder')continue
    const a=clock-p.t,k=a/p.life

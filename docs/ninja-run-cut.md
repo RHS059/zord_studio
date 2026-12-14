@@ -1,4 +1,6 @@
-# Ninja run cut: motion notes
+# Ninja run cut: v40 motion notes
+
+Historical measurements. For the current gait, timings, and viaduct descent, see the [machine-weight cut](ninja-heavy-cut.md).
 
 Ninja only. The score, 24 fps / 1,345-frame edit, original Studio clip, rig, Falcon and Mastodon cuts are unchanged. The run track uses a different set of poses and support windows in film mode. Camera movement isn't included in the measurements.
 

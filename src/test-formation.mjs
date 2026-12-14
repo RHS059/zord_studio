@@ -9,7 +9,7 @@ import {choreography} from './choreography.js'
 import {Vector3,PerspectiveCamera,Matrix4,Group} from 'three'
 import {filmCamera} from './camera.js'
 import {dust} from './dust.js'
-import {filmRoad,strideDistance} from './sequence.js'
+import {ninjaRoad,strideDistance} from './sequence.js'
 import {falconCut} from './finale.js'
 
 // Skip only the canvas artwork of the unrelated closing sun wheel.
@@ -34,7 +34,7 @@ for(const key of ['asset','modernAsset','enamelAsset']){
  const angles=[16/9,1,.45,.36], p=new Vector3(), vp=new Matrix4(), mvp=new Matrix4()
  const effectsRoot=new Group(), update=dust(effectsRoot,null,camera,scene)
  const gravel=effectsRoot.getObjectByName('Asphalt chips'), dustMesh=effectsRoot.getObjectByName('Suspended road dust')
- const distance=filmRoad(timeline)
+ const distance=ninjaRoad(timeline)
  const runners=['Ape','Frog','Wolf','Bear','Crane']
  for(const [cut,film,first,last] of [['Ninja',reel,696,822],['Falcon',falconCut(reel),556,632]]){
   // Ninja and Falcon now use different gaits. Measure each film's own
@@ -54,14 +54,15 @@ for(const key of ['asset','modernAsset','enamelAsset']){
    })
   }
   assert.equal(Math.round(film.chapters.find(([name])=>name==='Formation')[1]*24),first)
+  const speed=cut==='Ninja'?3:5
   const start=distance(film.at(first/24)), traces=[]
   const log={minAdvance:Infinity,maxAdvance:0,peakCameraStep:0,peakAngle:0,peakJoint:'',peakScreen:0}
   for(let f=first;f<last;f++){
    const s=film.at(f/24)
    assert.equal(s.id,'team-approach')
    s.travel=distance(s)
-   assert.ok(Math.abs(s.travel-start-5*(f-first)/24)<1e-7,cut+' street '+f)
-   assert.ok(Math.abs(strideDistance(s)-5*(f-first+(first===556?50:0))/24)<1e-7)
+   assert.ok(Math.abs(s.travel-start-speed*(f-first)/24)<1e-7,cut+' street '+f)
+   assert.ok(Math.abs(strideDistance(s)-speed*(f-first+(first===556?50:0))/24)<1e-7)
    run(s,s.clock)
    scene.updateMatrixWorld(true)
    const anglesAt=new Map()
@@ -106,7 +107,11 @@ for(const key of ['asset','modernAsset','enamelAsset']){
    }
    if(key==='modernAsset'){
     update(s.t,strideDistance(s),scene,s)
-    assert(gravel.count>0&&dustMesh.geometry.drawRange.count>0)
+    // Airborne haze is present throughout. Ninja's first frame is
+    // exactly the first Ape plant, before it throws any gravel.
+    assert(dustMesh.geometry.drawRange.count>0,cut+' haze '+f)
+    if(cut==='Ninja'&&f===first)assert.equal(gravel.count,0,'pre-contact chips '+f)
+    else assert(gravel.count>0,cut+' chips '+f)
    }
    traces.push({z,cameras,anglesAt})
   }
@@ -119,7 +124,8 @@ for(const key of ['asset','modernAsset','enamelAsset']){
    runners.forEach((n,i)=>assert(Math.abs(pos(n).z+distance(s)-prev.z[i])<1e-7))
   }
   console.log(key,cut,log)
-  assert(log.minAdvance>.14&&log.maxAdvance<.27,'actor reset')
+  const delta=(speed-5)/24
+  assert(log.minAdvance>.14+delta&&log.maxAdvance<.27+delta,'actor reset')
   assert(log.peakCameraStep<.065,'camera cut')
   assert(log.peakScreen<.998,'cropped formation')
  }

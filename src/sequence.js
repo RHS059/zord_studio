@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {isNinja,runSpeed} from './ninja-steps.js'
 
 const V=T.Vector3, clamp=T.MathUtils.clamp, ease=T.MathUtils.smoothstep
 export const chapters=[
@@ -14,7 +15,12 @@ export function roadDistance(t){
 
 // Formation extends the running gait beyond the Studio clip's braking
 // section. Keep ground, planted feet and debris on its unbroken odometer.
+const paced=new Set(['ape-run','frog-bound','frog-land','frog-track','bear-breach','team-approach'])
 export function strideDistance(shot){
+ if(isNinja(shot)){
+  if(shot.id==='wolf-bridge'||shot.id==='wolf-run')return 0
+  if(paced.has(shot.id))return runSpeed*shot.t
+ }
  return shot.id==='team-approach'?5*shot.t:roadDistance(shot.t)
 }
 
@@ -25,7 +31,7 @@ export function filmRoad({shots=[],modelFps,fps}){
  if(!shots.length)return shot=>roadDistance(shot.t)
  function distance(shot,frame){
   if(shot.id==='wolf-bridge')return 0
-  if(shot.id==='team-approach')return strideDistance({id:shot.id,t:frame/modelFps})
+  if(shot.id==='team-approach')return 5*frame/modelFps
   const [a,b]=shot.loop??[0,Infinity]
   if(frame<b)return roadDistance(frame/modelFps)
   const cycles=Math.floor((frame-a)/(b-a))
@@ -41,6 +47,30 @@ export function filmRoad({shots=[],modelFps,fps}){
   return offset
  })
  return shot=>origin[shot.index]+distance(shot,shot.source)
+}
+
+// Slower trucking for the heavy run. Anchor the end of the track at
+// the original gallery walls: the shorter approach simply starts closer.
+// No catch-up pan on a cut. The two Wolf takes share a stopped street.
+export function ninjaRoad(data){
+ const legacy=filmRoad(data),cuts=data.shots
+ const rates=cuts.map(s=>paced.has(s.id)?runSpeed:s.id==='wolf-run'?0:null)
+ const offsets=new Float64Array(cuts.length)
+ let adjust=0
+ for(let i=cuts.length-1;i>=0;i--){
+  if(rates[i]!=null){
+   const [start,end]=[cuts[i].motion[0][1],cuts[i].motion.at(-1)[1]]
+   adjust+=(5-rates[i])*(end-start)/data.modelFps
+  }
+  offsets[i]=adjust
+ }
+ return s=>{
+  const d=legacy(s)
+  if(!isNinja(s))return d
+  const rate=rates[s.index]
+  const spent=rate==null?0:(5-rate)*(s.source-cuts[s.index].motion[0][1])/data.modelFps
+  return d+offsets[s.index]-spent
+ }
 }
 
 export function runway(scene){

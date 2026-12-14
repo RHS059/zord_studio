@@ -7,7 +7,7 @@ import {Box3,Group,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {stageViews} from './scene.mjs'
 import {compileTimeline} from './timeline.mjs'
-import {filmRoad} from './sequence.js'
+import {ninjaRoad} from './sequence.js'
 import {choreography} from './choreography.js'
 import {bindFalcon} from './falcon.js'
 import {wallSet} from './wall-set.js'
@@ -15,7 +15,7 @@ import {falconCut,falconFinale} from './finale.js'
 
 const json=file=>JSON.parse(readFileSync(file))
 const timeline=json('src/timeline.json'),catalog=json('src/scene-index.json')
-const reel=compileTimeline(timeline),edit=falconCut(reel),travel=filmRoad(timeline)
+const reel=compileTimeline(timeline),edit=falconCut(reel),travel=ninjaRoad(timeline)
 const chunks=catalog.packs.map(k=>inflateSync(readFileSync('dist/models/'+k)))
 async function load(key){
  const {scene,plugin}=stageViews(catalog,key,chunks)

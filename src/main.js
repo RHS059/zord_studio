@@ -26,7 +26,8 @@ import {sky} from './sky.js'
 import {filmCamera} from './camera.js'
 import {compileTimeline} from './timeline.mjs'
 import cutList from './timeline.json'
-import {runway,roadDistance,strideDistance,filmRoad,capture,cameraTrack,chapters} from './sequence.js'
+import {isNinja} from './ninja-steps.js'
+import {runway,roadDistance,strideDistance,ninjaRoad,capture,cameraTrack,chapters} from './sequence.js'
 import {poseEditor} from './pose.js'
 import {apeEditor} from './ape-pose.js'
 import {contact} from './contact.js'
@@ -34,7 +35,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 
-const original=compileTimeline(cutList),streetAt=filmRoad(cutList)
+const original=compileTimeline(cutList),streetAt=ninjaRoad(cutList)
 const library=filmLibrary(original)
 const $=x=>document.getElementById(x), nav=document.querySelector('nav')
 const list=[
@@ -303,14 +304,17 @@ function createFilm(renderer,camera,studio,model){
   soft.color.setRGB(.56+.49*pulse,.72+.04*pulse,.92-.4*pulse)
   set.environmentRotation.y=0
   const {id,u}=take
-  const rooftop=id==='wolf-roar'||id==='wolf-bridge'
+  // The two source takes form a single physical crossing in Ninja.
+  // Keep the horizon, shutter and light on the same side of the cut.
+  const crossing=isNinja(take)&&id==='wolf-run'
+  const rooftop=id==='wolf-roar'||id==='wolf-bridge'||crossing
   const end=id==='hero-rise'||id==='hero'
   const blink=id==='head-lock'?1-T.MathUtils.smoothstep(u,.04,.29):0
   const flash=id==='wolf-bridge'?Math.exp(-Math.pow((u-.274)*12,2)):0
   town.visible=true
   // Never shrink or lower the avenue for an airborne insert. The only
   // elevation change is the viaduct, eased in the two off-street shots.
-  const bridgeLevel=take.mastodon==='arms'?0:rooftop?1:id==='crane-pass'?T.MathUtils.smoothstep(u,0,1):
+  const bridgeLevel=isNinja(take)||take.mastodon==='arms'?0:rooftop?1:id==='crane-pass'?T.MathUtils.smoothstep(u,0,1):
    id==='wolf-run'?1-T.MathUtils.smoothstep(u,0,1):0
   town.position.y=-5*bridgeLevel
   if(id){
@@ -336,8 +340,9 @@ function createFilm(renderer,camera,studio,model){
    }
   }
   soles(current)
-  skyline(take.clock,travel,current,take)
-  street(take.clock,travel,current,take)
+  const backdrop=crossing?{...take,id:'wolf-bridge',u:1}:take
+  skyline(take.clock,travel,current,backdrop)
+  street(take.clock,travel,current,backdrop)
   wallShadows(current,take)
   finish.reset()
   effects(t,stride,current,take)

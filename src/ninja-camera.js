@@ -1,219 +1,174 @@
-/** The Ninja edit. Lenses ride the lane, not the runners' footsteps.
- * All tracks are evaluated from shot time and the current articulated pose.
- * Y is up; positions are in avenue space, before any street scroll. */
+/** Ninja: the street is the reference frame. Measure the machines against
+ * the kerb, viaduct and window rows instead of riding their accelerations.
+ * 0.31 scene units is a 1.63 m eye against a ~9.5 unit / 50 m assembly. */
 import {MathUtils,Vector3} from 'three'
 const {smoothstep:ease,lerp}=MathUtils
 const v=(x,y,z)=>new Vector3(x,y,z)
-const recoil=f=>f<=0?0:Math.sin(f*1.19)*Math.exp(-.31*f)
+const eye=.31
+// A single delayed settling response. No vibration on the contact frame.
+const settle=t=>ease(t,1,4)*(1-ease(t,4,13))
 
 export function ninjaCamera(r){
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
  return function lens(s){
   const {id,u}=s,f=s.frame+(s.endFrame-s.frame)*u
-  const quiet=!!reduced?.matches
-  // Keep subject tracking on small screens, easing back toward the avenue
-  // on transverse passes rather than taking the lens through a building.
+  const quiet=!!reduced?.matches,pan=quiet?.5:ease(u,0,1)
   const narrow=1-ease(r.camera.aspect,.45,.91)
-  const pan=quiet?.5:u,bow=ease(pan,0,1)
-  const jitter=hit=>quiet?0:recoil(f-hit)
-  const shot=(eye,target,angle,width,roll=0)=>r.frame(eye,target,angle,quiet?0:roll,width)
+  const load=hit=>quiet?0:settle(f-hit)
+  const shot=(from,p,angle,width)=>r.frame(from,p,angle,0,width,9.86,.275)
   const track=(p,delta,...args)=>shot(p.clone().add(delta),p,...args)
 
   switch(id){
    case 'ape-run':{
-    // Pavement insert. Let the first two steps pass at lens height,
-    // then pull alongside to reveal the entire running silhouette.
-    const rise=quiet?1:ease(u,.06,.57)
-    const p=r.point('Ape__head')
-    p.x*=.46;p.z=-.04+.29*rise+.22*p.z
-    p.y=lerp(1.14,2.01+.19*(p.y-3.61),rise)
-    return shot([-4.18-2.95*rise+1.19*pan,.48+.42*rise,.37+4.98*bow],p,
-     39+8*rise,1.08,-1.1+2.05*rise)
+    // Hold through the first planted step before tilting to the full stride.
+    const open=quiet?1:ease(f,7,31)
+    return shot([-5.86-.44*open,eye,2.65+1.08*pan],
+     [0,.99+1.04*open,.09+.19*pan],30+17*open,1.21)
    }
    case 'frog-bound':{
-    // Roofline pursuit: look down the length of the jump and close on
-    // the first hand plant, keeping the direction of travel screen-right.
-    const p=r.center('Frog'),hit=jitter(69)
-    p.z+=.24-.59*pan
-    return shot([-4.2-2.2*bow,12.9-3.05*bow+.062*hit,p.z-9.17+2.45*bow],
-     p,52+4*bow,1.39,.6-2.6*bow)
+    // A fixed height by the gutter. Frog eclipses the windows behind it.
+    const p=r.center('Frog')
+    p.z+=.32;p.y=lerp(p.y,3.05,.18)
+    return shot([-8.48,eye-.023*load(69),7.96+2.65*pan],p,45+6*pan,1.58)
    }
    case 'frog-land':{
-    // Opposing lens on the curb. The street stays level as Frog goes
-    // up and over it. The impact reads against a nearly fixed horizon.
-    const p=r.center('Frog'),hit=jitter(119)
-    const step=ease(pan,.09,.95)
-    const z=p.z+11.7-2.83*step
-    p.y=.76*p.y+.73-.11*hit
-    return shot([-6.37+4.24*step,.56+.085*hit,z],p,43+4*step,1.34,-1.3+1.8*step)
+    const p=r.center('Frog')
+    p.y=lerp(p.y,3.02,.22)
+    return shot([-1.61,eye-.025*load(119),15.88],p,39+8*pan,1.48)
    }
    case 'frog-track':{
-    // Long lens carriage, deliberately independent of all three bounds.
-    // The runner crosses the rail. A portrait carriage stays forward of
-    // profile to keep its pullback along the road, not across the curb.
-    const body=r.center('Frog')
-    const z=lerp(-7,7,u)
-    const p=v(.35*body.x,2.82+.21*(body.y-2.82),lerp(body.z,z,.34)+.45)
-    return shot([-9.31+3.32*narrow**3,1.02+.9*pan,z+lerp(-3.6+8.33*pan,6.7,narrow)],
-     p,52-pan,1.69,-.97+1.68*pan)
+    const body=r.center('Frog'),z=lerp(-4,4,u)
+    // A nearly level pan over the front and rear contact pairs.
+    const p=v(0,2.58+.21*(body.y-2.58),lerp(body.z,z,.51)+.37)
+    return shot([-9.32+2.1*narrow,eye,lerp(.35,5.81,u)+4.7*narrow],p,50,1.74)
    }
    case 'crane-pass':{
-    // A bank viewed from above; watch the avenue slide underneath the wings.
-    const p=r.center('Crane'),a=2.28-1.63*bow
-    p.z+=.16
-    return track(p,v(-3.98*Math.sin(a),4.46-3.21*pan,3.98*Math.cos(a)),
-     35+6*pan,1.32,4.6-7.9*bow)
+    // A long lens from across the street; the wing motion carries the bank.
+    const p=r.center('Crane')
+    p.x*=.8;p.y=lerp(p.y,14.3,.26)
+    return shot([-6.19,10.18,3.06-1.28*pan],p,24,1.33)
    }
    case 'wolf-roar':{
     const p=r.point('Wolf_head')
-    p.y+=.06;p.z+=.16
-    return track(p,v(-1.96+2.58*bow,-.38-.66*pan,3.48+.88*pan),37+3*pan,1.09,1-1.2*bow)
+    p.y-=.16;p.z+=.08
+    return shot([3.76-.54*pan,5.92,-4.86],p,32,1.16)
    }
-   case 'wolf-bridge':{
-    // Follow the takeoff from roof height; cut on the falling forepaw,
-    // four frames before it hits. Stay on the open side of the cable stays.
-    const p=r.center('Wolf')
-    if(f<356){
-     const k=quiet?.5:ease(f,313,356)
-     p.y=.84*p.y+1.36;p.z+=.66
-     return shot([7.9-1.35*k,12.34-4.41*k,p.z+5.02-3.69*k],p,39+3*k,1.48,1.5-3.9*k)
-    }
-    const k=quiet?.5:(f-356)/61,hit=jitter(360)
-    const z=(f-360)*15/57+.28
-    p.y=5.04+.3*(p.y-5)-.09*hit;p.z+=.41
-    return shot([4.71+1.65*k,4.13+.33*k+.07*hit,z+4.18-3.43*k],p,quiet?47:48-9*k,1.47,1.68-2.7*k)
-   }
+   case 'wolf-bridge':
    case 'wolf-run':{
-    const p=r.point('Wolf_head')
-    p.y=1.28+.31*(p.y-1.5)
-    p.z=1.14+.19*(p.z-1.14)
-    return shot([1.4-2.6*bow,.53+.42*pan,6.79-1.85*pan],p,36+3*pan,1.09,1.3-1.8*pan)
+    // One rail for roof, deck, lip and asphalt. These two timeline cues
+    // share an absolute clock; never restart a pan at the old f417 cut.
+    // Look slightly ahead to include the lip and receiving road together.
+    const k=(f-313)/140,wide=ease(f,377,402)*(1-ease(f,425,448))
+    const p=r.center('Wolf')
+    const release=ease(f,337,361),landing=ease(f,404,430)
+    p.x=0
+    p.y=lerp(p.y,lerp(5.10,1.29,landing),release*.76)
+    p.y-=.67*wide+.062*load(428)
+    // Open the bottom of the frame before the landing. The asphalt
+    // and end beam should clear the player's lower control strip.
+    p.y-=.36*ease(f,404,414)*(1-ease(f,417,426))
+    p.z=lerp(p.z+.39,r.point('Wolf').z+1.05,release)
+    const x=8.41-.99*ease(k,.56,1)-1.05*narrow
+    const z=1.91+10.91*k+3.32*narrow
+    // Cap field of view, not the size of the camera rail. The generic
+    // portrait pullback would accelerate the eye as the pitch changes.
+    const field=26.7+9.5*wide+4.67*landing
+    const span=.206+.141*ease(f,340,447)+.168*wide*(1-.78*narrow)
+    const width=span/Math.tan(field*Math.PI/360)
+    // Start at human eye height on the viaduct. Descend beside its
+    // piers, then hold a fixed kerb height before Wolf leaves the lip.
+    const level=eye+4*(1-ease(f,333,395))-.024*load(428)
+    return shot([x,level,z],p,field,width)
    }
    case 'bear-roar':{
-    const p=r.point('Bear_•_jaw')
-    p.y-=.05;p.z+=.25
-    return track(p,v(-2.9+4.37*bow,1.05-2.27*bow,3.34+.37*pan),34+3*bow,1.11,-1.5+1.9*pan)
+    const p=r.point('Bear_•_jaw');p.y-=.03
+    return shot([-2.16+.69*pan,eye,5.56],p,36,1.19)
    }
    case 'bear-breach':{
-    // Overtake from behind the lattice. Keep the lens outside the red
-    // steel; the passing uprights give the breach its own foreground.
-    const p=r.center('Bear')
-    p.y=1.58+.2*(p.y-1.58);p.z=.43+.35*p.z
-    return shot([7.52+.65*bow,1.12-.59*bow,lerp(-2.52+8.49*pan,3.9+2.6*pan,narrow)],
-     p,41-2*pan,1.72,-.25+1.32*bow)
+    // Let the gantry pass through the foreground, not the camera.
+    return shot([7.72,eye,lerp(-1.55+4.48*pan,4.14,narrow)],[0,1.51,.24],41,1.73)
    }
    case 'team-approach':{
-    // One crane move through the chapter cue. Hold all five lanes in a
-    // single composition; no per-step chasing or sudden reframing.
-    const k=lerp(pan,.5,.61*(1-ease(r.camera.aspect,.42,1.28)))
-    return shot([-5.68+4.37*k,7.7-5.48*k,15.54-1.44*k],[.08+.31*k,2.37+.19*k,.28],
-     39,1.81,-.74+.74*bow)
+    // A pedestrian's view straight down the avenue. Keep the leading
+    // soles and flying Crane inside the same frame for the entire charge.
+    return shot([-3.38+1.67*pan,eye,15.56-.65*pan],[.12,2.54,.18],39,1.82)
    }
    case 'crane-rise':{
     const p=r.center('Crane')
-    return track(p,v(-2.58-2.25*bow,-3.03+2.09*pan,3.96-3.25*pan),36,1.14,-3.15+5.12*pan)
+    return track(p,v(-3.09-.51*pan,-4.38,2.49),34,1.21)
    }
    case 'crane-fold':{
-    const p=r.center('Crane'),visor=ease(u,.36,.88)
-    p.lerp(r.point('Visor_slide'),.34*visor)
-    return track(p,v(-3.26+3.56*bow,1.24-1.45*bow,3.84-.66*pan),
-     34+2*pan,1.26,2.6*(1-bow))
+    const p=r.center('Crane')
+    p.lerp(r.point('Visor_slide'),.26*ease(u,.36,.88))
+    return track(p,v(-1.16+.73*pan,-.59,4.47-.52*pan),34,1.26)
    }
    case 'bear-launch':{
-    const p=r.center('Bear'),lift=ease(u,.69,1)
-    p.y+=.25+.29*lift
-    return shot([-6.52+2.75*bow,.55+1.68*lift,3.53+2.36*bow],p,42+5*lift,1.43,1.55-2*bow)
+    const p=r.center('Bear');p.y+=.19
+    return shot([-5.84,eye,4.72],p,45,1.47)
    }
    case 'frog-rise':{
-    const p=r.center('Frog')
-    return shot([5.24-2.42*bow,4.35-3.61*bow,5.66+.86*pan],p,45+5*bow,1.44,1.15-2.4*bow)
+    return shot([3.67,eye,6.49],r.center('Frog'),47,1.52)
    }
    case 'torso-lock':{
-    // Stay on the opposite curb through the entire landing. Tilt with
-    // the rail but keep the front sole and the kneeling leg on screen.
+    // No change of vantage during compression: the planted foot remains
+    // the ruler as the torso settles and the rear knee meets the avenue.
     const up=ease(f,995,1017)*(1-ease(f,1017,1038))
-    const load=ease(f,1029,1049),rise=ease(f,1057,1091)
-    const hit=.69*jitter(1040)+jitter(1045)
-    const p=v(0,3.78+1.75*up-1.15*load+1.15*rise,-.34+.59*rise)
-    p.lerp(r.point('Bear',[0,-.99,.62]),.26*ease(f,1029,1043)*(1-ease(f,1050,1064)))
-    return shot([-4.17-4.93*load+1.62*rise,.52+.059*hit,10.28-5.32*load+2.86*rise],p,
-     63+5*up-12*load+11*rise,1.04,-.74+1.31*pan+.66*hit)
+    const down=ease(f,1029,1049),rise=ease(f,1059,1091)
+    const p=v(0,3.78+1.71*up-1.12*down+1.15*rise,-.34+.59*rise)
+    p.lerp(r.point('Bear',[0,-.99,.62]),.24*ease(f,1029,1043)*(1-ease(f,1050,1064)))
+    return shot([-8.65,eye-.024*load(1045),5.57],p,62+5*up-10*down+9*rise,1.12)
    }
    case 'arms-lock':
    case 'head-lock':{
-    if(f<1187)return wall(r,f,quiet,shot,jitter)
-    const p=r.point('Crane'),k=quiet?.5:ease(f,1187,1205),hit=jitter(1191)
-    p.lerp(r.point('Visor_slide'),.63*ease(f,1191,1202))
-    p.y+=.12+.038*hit
-    return track(p,v(-1.36+1.83*k,.06+.026*hit,5.61-1.71*k),37+2*k,1.25,-.91+.91*k+.56*hit)
+    if(f<1187)return wall(r,f,shot,load)
+    const p=r.point('Crane')
+    p.lerp(r.point('Visor_slide'),.62*ease(f,1191,1202))
+    p.y+=.08+.03*load(1191)
+    return track(p,v(-.56,-.19,4.72),37,1.25)
    }
    case 'ape-glove':
    case 'wolf-glove':{
     const side=s.actor==='Ape'?-1:1,key=s.actor+'_glove'
-    const k=ease(u,.09,.57),hit=jitter(s.frame+11)
     const p=r.center(key),socket=r.point(key,side<0?[-.42,.17,.57]:[.38,-.05,.53])
-    p.y+=.36*(1-k)
-    p.lerp(socket,.42*k*(1-ease(u,.54,.9)))
-    const pitch=side<0?1.6-2.6*bow:-1.51+1.89*bow
-    return track(p,v(side*(1.32+1.28*bow),pitch+.063*hit,4.76-1.53*bow),
-     42-7*bow,1.12,side*(2.5-3.2*bow+.65*hit))
+    const k=ease(u,.09,.57)
+    p.y+=.32*(1-k)
+    p.lerp(socket,.36*k*(1-ease(u,.54,.9)))
+    return track(p,v(side*2.23,-1.03-.03*load(s.frame+11),4.17),37,1.16)
    }
    case 'city-reveal':{
-    const k=ease(u,.41,1),hit=jitter(1271)
-    return shot([-6.87+6.45*bow,.57+3.96*k+.08*hit,13.63-3.71*k],[0,4.36+2.47*k,.5],
-     44-6*k,1.16,-1.04+1.83*bow+.57*hit)
+    // Retain a full-sized human eye line through the recoil and recovery.
+    return shot([-4.93+.43*pan,eye-.024*load(1271),13.16],[0,4.23,.51],43,1.18)
    }
    case 'chest-flash':
    case 'hero-rise':
    case 'hero':{
-    // The emblem insert becomes one unbroken pullback. Grow the radius
-    // before sweeping around so the lens never crosses the breastplate.
-    const a=id==='chest-flash'?u:1
-    const k=id==='chest-flash'?0:id==='hero-rise'?u:1
-    const tail=id==='hero'?u:0
+    // One axial reveal with a long held ending. No orbit around the badge.
+    const k=ease(f,1301,1325)
     const badge=r.point('Bear_•_retracting_crossbar',[.03,.05,.28])
-    const lift=ease(k,0,.91),arc=ease(k,.18,1),set=quiet?0:tail
-    const focus=badge.clone().lerp(v(0,4.28,.58),lift)
-    const eye=badge.add(v(-1.09+.68*a,.34-.4*a,2.61-.33*a))
-    eye.lerp(v(6.48+1.11*set,.51+.47*set,11.8-.71*set),lift)
-    if(!quiet)eye.x+=3.9*(arc-lift)
-    return shot(eye,focus,33+13*lift-.91*set,1.28-.19*lift,1.1*(1-lift))
+    const focus=badge.clone().lerp(v(0,4.19,.52),k)
+    const from=badge.add(v(1.08,-.54,2.34)).lerp(v(7.03,eye,11.34),k)
+    return shot(from,focus,34+11*k,1.28-.15*k)
    }
   }
  }
 }
 
-function wall(r,f,quiet,shot,jitter){
+function wall(r,f,shot,load){
  const take=(cut,...args)=>({...shot(...args),cut})
- if(f<1094){
-  const u=quiet?.5:ease(f,1076,1094)
-  return take('split',[-3.87+2.4*u,7.6-1.88*u,19.4+1.44*u],[0,3.7,.06],39+3*u,1.8,-1+u)
- }
+ if(f<1094)return take('split',[-1.47,eye,19.78],[0,3.21,.06],41,1.84)
  const ape=f<1150,side=ape?-1:1,actor=ape?'Ape':'Wolf'
- const start=ape?1094:1150,kick=ape?1121:1161,close=ape?1135:1174,hit=ape?1145:1184
+ const kick=ape?1121:1161,close=ape?1135:1174,hit=ape?1145:1184
  const body=r.center(actor)
  if(f<kick){
-  const u=quiet?.5:ease(f,start,kick)
   const p=body.clone();p.x=lerp(p.x,side*10.35,.65)
-  // Look up past the planted hands, then reverse the height on Wolf.
-  const high=ape?-2.52+1.86*u:3.34-1.54*u
-  return take(ape?'ape-climb':'wolf-run',
-   [side*(5.75+2.75*u),Math.max(.48,p.y+high),6.40],p,46+3*u,1.12,side*(2.8-2.4*u))
+  return take(ape?'ape-climb':'wolf-run',[side*7.08,eye,6.88],p,44,1.18)
  }
  if(f<close){
-  const u=quiet?.5:ease(f,kick,close)
   const p=body.clone();p.y-=.22
-  return take(ape?'ape-flip':'wolf-flip',
-   [side*(3.84+3.23*u),5.54+2.4*u,8.17+.68*u],p,47-2*u,1.27,side*(-3+3.42*u))
+  return take(ape?'ape-flip':'wolf-flip',[side*4.85,eye,7.28],p,35,1.34)
  }
- const u=ease(f,close,hit),shock=jitter(hit)
  const guide=r.point('Bear',[side*1.43,.49,.69])
- // Catch both the folding limb and socket in one plane. Land the guide
- // near the optical center and hold it there during the recoil.
  const p=body.clone().lerp(guide,.65*ease(f,hit-6,hit))
- p.y+=.051*shock
- const move=quiet?.5:u
- return take(ape?'ape-lock':'wolf-lock',
-  [side*(6.14-2.47*move),8.31-2.85*move+.072*shock,7.42+.46*move],p,
-  44+5.3*u,1.03,side*(2.7-2.4*u+.75*shock))
+ p.y+=.049*load(hit)
+ return take(ape?'ape-lock':'wolf-lock',[side*3.84,5.26,7.9],p,49,1.04)
 }

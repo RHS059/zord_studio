@@ -59,17 +59,17 @@ export function cameraTools(camera,model){
   // Keep the camera inside the open avenue and above the moving pavement.
   // Resolve narrow aspect ratios by moving along the avenue after the
   // maximum lens angle. Roll is authored in degrees and returned in radians.
-  function frame(position,target,fov,roll=0,safeAspect=1,edge=9.86){
+  function frame(position,target,fov,roll=0,safeAspect=1,edge=9.86,floor=.45){
     const from=vec(position),to=vec(target)
     const aspect=Math.max(.36,camera.aspect)
     const tangent=Math.tan(degToRad(fov/2))*Math.max(1,safeAspect/aspect)
     const cap=1.07
     const radius=from.distanceTo(to)*Math.max(1,tangent/cap)
     if(tangent>cap)from.sub(to).multiplyScalar(tangent/cap).add(to)
-    if(Math.abs(from.x)>edge||from.y<.45){
+    if(Math.abs(from.x)>edge||from.y<floor){
       const side=from.z<to.z?-1:1
       from.x=clamp(from.x,-edge,edge)
-      from.y=Math.max(.45,from.y)
+      from.y=Math.max(floor,from.y)
       from.z=to.z+side*Math.sqrt(Math.max(.01,radius**2-(from.x-to.x)**2-(from.y-to.y)**2))
     }
     return {position:from,target:to,fov:radToDeg(2*Math.atan(Math.min(cap,tangent))),roll:degToRad(roll)}

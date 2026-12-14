@@ -30,11 +30,12 @@ for(const key of ['asset','modernAsset','enamelAsset']){
   scene.updateMatrixWorld(true)
  }
  const contacts=[
-  ...[0,9,20,30,41].map((f,i)=>[f,'Ape__shin_'+(i%2?'L':'R')]),
-  ...[159,180,202].flatMap(f=>[[f,'Palm_fold_•_R'],[f+4,'Ankle_•_R']]),
-  ...[360,367.125,374.25,381.375,388.5,395.625,402.75,409.875,420,429,438,447]
-   .map((f,i)=>[f,i%2?'Rear_hock001':'Carpal_hinge',f<417?4:0]),
-  ...[498,506,514,522,530,538,546,554].map((f,i)=>[f,'Bear_•_haunch_'+(i%2?'L':'R')])
+  ...[0,16,33].map((f,i)=>[f,'Ape__shin_'+(i%2?'L':'R')]),
+  ...[155,190].flatMap(f=>[[f,'Palm_fold_•_R'],[f+7,'Ankle_•_R']]),
+  ...[360,367,379,386,428,435,448].flatMap((f,i)=>
+   [0,2].map(dt=>[f+dt,i%2?(dt?'Rear_hock':'Rear_hock001'):(dt?'Carpal_hinge001':'Carpal_hinge'),f<417?4:0])),
+  ...[498,511,524,537,550].flatMap((f,i)=>[
+   [f,'Bear_•_haunch_'+(i%2?'L':'R')],[f+1,'Bear_•_foreleg_'+(i%2?'R':'L')]])
  ]
  let error=0
  for(const [f,pad,h=0] of contacts){
@@ -47,16 +48,16 @@ for(const key of ['asset','modernAsset','enamelAsset']){
  }
  // Each palm catch is followed by the ankle push. Neither drifts
  // longitudinally during its hold, and a full flight separates strikes.
- for(const a of [159,180,202]){
-  for(const [pad,start,end] of [['Palm_fold_•_R',a,a+4],['Ankle_•_R',a+4,a+7]]){
+ for(const a of [155,190]){
+  for(const [pad,start,end] of [['Palm_fold_•_R',a,a+7],['Ankle_•_R',a+7,a+12]]){
    sample(start)
    const z=point(pad).z
    for(let f=start+.25;f<end;f+=.25){
     sample(f)
-    assert.ok(Math.abs(point(pad).z+(f-start)*5/24-z)<.00001,key+' Frog slip at '+f)
+    assert.ok(Math.abs(point(pad).z+(f-start)*3/24-z)<.00001,key+' Frog slip at '+f)
    }
   }
-  sample(a+12)
+  sample(a+21)
   assert.ok(floor('Frog')>.55,key+' missing leap after '+a)
  }
  // Check a full cycle and the high-load breach against the working

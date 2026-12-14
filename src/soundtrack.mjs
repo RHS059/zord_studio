@@ -1,3 +1,4 @@
+import {strideCues,strideSounds,strideRate} from './ninja-stride-sound.mjs'
 import {ninjaContacts,renderContact,contactRate,scoreDips} from './ninja-sound.mjs'
 import {mastodonCues,mastodonRate,mastodonSounds} from './mastodon-cues.mjs'
 
@@ -8,7 +9,7 @@ export function soundtrack(audio,duration,blocked,position,device,cues,samples){
  const variants=mastodonCues(cues.ninja||[])
  const contacts=ninjaContacts(cues.ninja||[])
  const tracks={...cues,...variants}
- if(contacts.length)tracks.ninja=[...cues.ninja,...contacts]
+ if(contacts.length)tracks.ninja=[...strideCues(cues.ninja),...contacts]
  let generated,accents,updateDips
  function prepareVoices(entries,rate){
   const bank={}
@@ -171,7 +172,10 @@ export function soundtrack(audio,duration,blocked,position,device,cues,samples){
    if(request!==token)return
    if(variants[film]&&!generated)generated=prepareVoices(Object.entries(mastodonSounds()),mastodonRate)
    const enhance=film==='ninja'&&contacts.length>0
-   if(enhance&&!accents)accents=prepareVoices(contacts.map(c=>[c.id,renderContact(c)]),contactRate)
+   if(enhance&&!accents){
+    accents={...prepareVoices(contacts.map(c=>[c.id,renderContact(c)]),contactRate),
+             ...prepareVoices(strideSounds(),strideRate)}
+   }
    const offset=Math.max(origin,Math.min(duration,Math.max(seconds,position())))
    if(offset>=duration)return
    const when=ctx.currentTime+.018
