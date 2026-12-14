@@ -576,7 +576,7 @@ export function dust(scene,renderer,camera,model,finish){
   // The camera cuts before the launch clouds and the last heel plant
   // have dispersed. They stay on the pavement under their own clock.
   const prev=id==='torso-lock'?'frog-rise':null
-  const plants=ninja?strikesOnRoad(shot,bones.classicFootprints):-1
+  const plants=ninja?strikesOnRoad(shot,bones.classicFootprints,activeModel.userData.bearGen2):-1
   if(plants<0)for(const p of powder){
    const offset=offsets[p.band]??(prev===p.band?empty:null)
    if(!offset)continue

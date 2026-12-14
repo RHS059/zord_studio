@@ -2,6 +2,7 @@ import {ninjaRoad} from './sequence.js'
 import {compileTimeline} from './timeline.mjs'
 import {wolfLeap} from './ninja-steps.js'
 import {footfalls} from './ninja-falls.js'
+import bearMarks from './bear-gen2-footprints.json' with {type:'json'}
 import marks from './ninja-footprints.json' with {type:'json'}
 import timeline from './timeline.json' with {type:'json'}
 
@@ -27,7 +28,7 @@ export function groundStrikes({smoke,rubble,rock,tone,right,randomSeed}){
    speed:.49+rand()*.87,size:.56+rand()*.64,up:.64+rand()*.85,tint:.3+rand()*.41,q:i%4}
  })
  // A negative result tells dust.js to keep the source or recut FX.
- return (shot,classic)=>{
+ return (shot,classic,gen2=false)=>{
   const events=shots.get(shot.id)
   if(!events)return -1
   const frame=shot.clock*edit.fps,distance=shot.travel??road(shot)
@@ -38,7 +39,11 @@ export function groundStrikes({smoke,rubble,rock,tone,right,randomSeed}){
    const dt=(frame-hit.frame)/edit.fps
    const deck=hit.deck,power=hit.power
    if(frame-hit.frame<1e-7||dt>.95||deck&&frame>=wolfLeap.lip)continue
-   const m=classic?2:4,x=hit.mark[m],z=hit.mark[m+1]+hit.distance-distance
+   // The second carriage has a shorter wheelbase. Its sampled sole
+   // centers use the same .022 contact band, on the same shot clock.
+   const alt=gen2&&hit.bone.startsWith('Bear_')&&bearMarks[hit.frame]
+   const mark=alt||hit.mark,m=(classic?0:2)+(alt?0:2)
+   const x=mark[m],z=mark[m+1]+hit.distance-distance
    const y=deck?4:0
    const settle=deck?1-ramp((frame-wolfLeap.lip+3)/3):1
    const density=deck ? .26 : shot.id==='team-approach' ? .28 : .39

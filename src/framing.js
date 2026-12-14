@@ -19,6 +19,8 @@ export function cameraTools(camera,model){
     return nodes.get(name)
   }
   function point(name,offset=[0,0,0]){
+    if(name==='Bear_•_jaw'&&model.userData.bearGen2)
+      return vec(offset).applyMatrix4(node('G2_Mandible').matrixWorld)
     return vec(offset).applyMatrix4(node(name).matrixWorld)
   }
   function street(position,shot){
@@ -29,6 +31,7 @@ export function cameraTools(camera,model){
   // Cache topology, never positions. The articulated hands are parented to
   // the arms but ride on Bear until release. Aim at them by name if needed.
   function body(name){
+    if(name==='Bear'&&meshes.get(name)?.gen2!==model.userData.bearGen2)meshes.delete(name)
     if(!meshes.has(name)){
       const list=[],root=node(name)
       function visit(part){
@@ -40,6 +43,7 @@ export function cameraTools(camera,model){
         for(const child of part.children)visit(child)
       }
       visit(root)
+      list.gen2=model.userData.bearGen2
       meshes.set(name,list)
     }
     return meshes.get(name)

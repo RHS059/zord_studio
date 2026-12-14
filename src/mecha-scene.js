@@ -26,7 +26,7 @@ export function restoreStance(model){
 
 // The assembled body is 9.62 units (50 m). Use the existing cross slides,
 // offset thigh links and two real ankle bearings. Keep both soles level.
-export function plantStance(model,seconds){
+export function plantStance(model,seconds,gen2=false){
  const w=smoothstep(seconds,13.55,14.97)
  if(!w)return
  const list=[]
@@ -79,7 +79,8 @@ export function plantStance(model,seconds){
   }
  }
  for(const part of [frog,bear,crane])part.position.y-=sink
- crane.rotateY(rad(3)*w).rotateX(rad(13)*w)
+ // Clear the revised chest throughout the last bow; keep its neck pin fixed.
+ crane.rotateY(rad(3)*w).rotateX(rad(gen2?5:13)*w)
 }
 
 // Project real silhouette points rather than fitting a padded bounding sphere.

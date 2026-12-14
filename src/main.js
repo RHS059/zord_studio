@@ -2,6 +2,7 @@ import {finishArmor} from './mecha-materials.js'
 import {overcastHDR,plantStance,restoreStance,streetCamera,streetContact} from './mecha-scene.js'
 import {installBearCollars,updateBearCollars} from './bear-collars.js'
 import {filmLibrary,filmRoute,frameCamera} from './reels.js'
+import {bearGeneration} from './bear-generation.js'
 import {installBearFace} from './bear-face.js'
 import {createMastodon} from './mastodon.js'
 import {mastodonStage} from './mastodon-film.js'
@@ -49,6 +50,7 @@ const list=[
 ]
 const mastodonViews=['mastodon','mastodon-arms','mastodon-cannons','ninja-arms','ninja-cannons']
 const apeIndex=list.findIndex(([name])=>name==='Ape')
+const bearIndex=list.findIndex(([name])=>name==='Bear')
 const wolfIndex=list.findIndex(([name])=>name==='Wolf')
 const falconIndex=list.length-1
 const buttons=list.map(([name,desc,tint,d],i)=>{
@@ -123,7 +125,7 @@ function pavement(set){
  const cache=new WeakMap(), p=new V(), bounds=new B(), stamp=new T.Object3D()
  stamp.rotation.x=-Math.PI/2
  return root=>{
-  if(cache.get(root)?.count!==root.children.length){
+  if(cache.get(root)?.count!==root.children.length||cache.get(root)?.gen2!==root.userData.bearGen2){
    const parts=new Map()
    root.traverse(o=>{
     if(!o.isMesh||o.isInstancedMesh||o.material.transparent||!o.geometry.attributes.position)return
@@ -132,7 +134,7 @@ function pavement(set){
     if(!parts.has(k))parts.set(k,[])
     parts.get(k).push(o)
    })
-   cache.set(root,{count:root.children.length,parts:Array.from(parts.values())})
+   cache.set(root,{count:root.children.length,gen2:root.userData.bearGen2,parts:Array.from(parts.values())})
   }
   let n=0
   for(const part of cache.get(root).parts){
@@ -410,7 +412,8 @@ async function boot(){
  const audioStart=()=>Math.max(0,original.duration-reel.duration)
  const choreographers=new WeakMap()
  let mast=null
- function activeDuration(){return cinematic?reel.duration:mast?8:duration}
+ function bearSolo(){return !cinematic&&!mast&&selected===bearIndex&&bear.gen2}
+ function activeDuration(){return cinematic?reel.duration:mast?8:bearSolo()?99/24:duration}
  camera.layers.enable(1)
  let automatic=true,track=null,trackAspect=0
  function follow(on){
@@ -515,6 +518,10 @@ async function boot(){
  let posing=false,poseFrame=null,poseRig=null,editor=null,poseAnchor=null,elbowAnchor=null
  const soloFits=[]
  let flat=false,selected=0, progress=1, playing=false, dirty=true, lastCenter=null,lastDist=0, lastTime=performance.now(), prevTime=lastTime
+ const bear=bearGeneration(material=>{
+  materials.add(material)
+  material.wireframe=$('wire').getAttribute('aria-pressed')==='true'
+ })
  const bird=falconEditor(refreshBird)
  const ape=apeEditor(root=>{
   // Keep the lower boot grounded when both knees bend. Avoid refitting
@@ -569,13 +576,17 @@ async function boot(){
   releaseFalcon();follow(true);fit(true);renderer.shadowMap.needsUpdate=dirty=true
  }
  const inspectHand=handInspector(camera,controls,()=>{rotate(false);dirty=true;renderer.shadowMap.needsUpdate=true})
- function sample(t){
+ function sample(t,studioTime){
+  bear.restore()
   restoreStance(model)
   for(const a of actions)a.time=Math.min(t*duration,a.getClip().duration)
   mixer.update(0)
-  if(!cinematic&&!selected&&!mast)plantStance(model,t*duration)
+  if(!cinematic&&!selected&&!mast)plantStance(model,t*duration,studioTime!=null&&bear.gen2)
   model.updateMatrixWorld(true)
   if(!cinematic)updateBearCollars(model)
+  if(studioTime!=null&&(!selected||bearSolo())){
+   bear.apply(model,{solo:bearSolo()?studioTime:null,frame:t*duration*24})
+  }
  }
  const scratch=new B()
  function measure(exact=false,root=model){
@@ -607,7 +618,23 @@ async function boot(){
   return {center,size,shot:item.shot}
  })
  }
+ const entryRoute=location.hash.split('?')[0]
+ const entryFilm=/^#(watch|film)/.test(entryRoute)
+ const needBear=entryFilm?filmRoute(entryRoute)==='ninja':
+  ![...mastodonViews.map(n=>'#'+n),'#falcon','#wolf','#ape','#blue-wolf','#ape-arm','#wolf-arm'].includes(entryRoute)
+ const generationReady=bear.init(()=>{
+  // A late download must not navigate out of the active view.
+  if(!model||mast)return
+  if(cinematic){if(filmId==='ninja')seek(progress);return}
+  if(posing){refreshPose(true);return}
+  if(selected&&selected!==bearIndex)return
+  const attached=!!docked
+  select(selected,selected===bearIndex&&!bear.gen2?0:progress,true)
+  if(attached)mountFalcon()
+  if(selected===bearIndex)fit(true)
+ },needBear)
  await loadAnimation(editions[edition])
+ await generationReady
  assignAnimation(editions[edition])
  $('classic').setAttribute('aria-pressed',String(edition==='Classic'))
  $('modern').setAttribute('aria-pressed',String(edition==='Modern'))
@@ -753,7 +780,8 @@ async function boot(){
  function buildChapters(){
   current=-2
   stages=cinematic?reel.chapters.map(([label,seconds])=>[label,seconds/reel.duration]):
-   mast?['Animal','Detach','Rear legs','Shoulders','Turn',mast.mode==='arms'?'Arms':'Cannons'].map((s,i)=>[s,mastodonStops[i]]):studioStages
+   mast?['Animal','Detach','Rear legs','Shoulders','Turn',mast.mode==='arms'?'Arms':'Cannons'].map((s,i)=>[s,mastodonStops[i]]):
+   bearSolo()?[['Beast',0],['Torso',1]]:studioStages
   $('chapters').replaceChildren()
   stops=stages.map(([name,t],i)=>{
    const btn=document.createElement('button')
@@ -827,6 +855,7 @@ async function boot(){
   if(cinematic&&playing&&!mixPanel?.visible&&document.activeElement!==filmTitle)chromeTimer=setTimeout(()=>document.body.classList.add('unobstructed'),1650)
  }
  function prepareTake(){
+  bear.restore()
   restoreStance(model)
   model.visible=!production
   if(production){
@@ -859,6 +888,7 @@ async function boot(){
  }
  function movie(active){
   if(active===cinematic)return
+  if(!active)bear.resume()
   if(active)releaseFalcon()
   rotate(false);follow(true)
   if(active){
@@ -924,6 +954,7 @@ async function boot(){
    if(autoplay)trackMix.unlock()
   }
   try{
+   if(id==='ninja')await bear.ready()
    const next=library.entries[id]
    let actors=null
    if(next.create){
@@ -959,7 +990,7 @@ async function boot(){
    console.error(error)
    if(request!==swapRequest)return
    filmTitle.value=filmId
-   notice.textContent='This film could not load. Select it again to retry.'
+   notice.textContent=error.message==='Bear Gen 2 could not load'?error.message+'. Select again to retry.':'This film could not load. Select it again to retry.'
    dismiss=setTimeout(()=>{notice.textContent=''},4600)
    if(filming||window.publicWatch)throw error
   }finally{
@@ -981,7 +1012,7 @@ async function boot(){
  function play(){
   if(busy)return
   if(playing)return toggle(false)
-  if(selected||progress>=.99999){rotate(false);follow(true);showAll(0)}
+  if((selected&&!bearSolo())||progress>=.99999){rotate(false);follow(true);showAll(0)}
   if(cinematic&&feature.warmed!==(production||model)){
    // Compile the set and draw the starting frame before starting either clock.
    drawMovie()
@@ -994,8 +1025,9 @@ async function boot(){
   toggle(true)
  }
  function readout(){
-  const t=selected?0:progress
-  const phase=selected?-1:stages.findLastIndex(c=>c[1] <= t+1e-8)
+  const still=selected&&!bearSolo()
+  const t=still?0:progress
+  const phase=still?-1:stages.findLastIndex(c=>c[1] <= t+1e-8)
   if(phase!==current){
    stops.forEach((b,i)=>b.setAttribute('aria-current',i===phase?'step':'false'))
    if(cinematic&&phase>=0){
@@ -1021,6 +1053,7 @@ async function boot(){
   choreographers.get(model)(next,next.clock)
   model.updateMatrixWorld(true)
   updateBearCollars(model)
+  if(filmId==='ninja'&&!next.mastodon)bear.apply(model,{shot:next})
  }
  function seek(t,reset=false){
   progress=T.MathUtils.clamp(t,0,1)
@@ -1032,7 +1065,10 @@ async function boot(){
    const next=reel.at(progress*reel.duration)
    stageNinja(next,take)
    take=next
-  }else sample(selected&&duration>14?5/duration:progress)
+  }else{
+   sample(selected&&duration>14?5/duration:progress,progress)
+   if(bearSolo())soloFits[bearIndex]=measure()
+  }
   road(mast||cinematic||selected||duration<14?-1:progress*15)
   fit(reset)
   renderer.shadowMap.needsUpdate=true
@@ -1101,6 +1137,7 @@ async function boot(){
   }
  }
  function selectMastodon(view,t,holdShield=mast?.mode==='arms'&&mastJoints.holdShield){
+  bear.restore()
   // Keep the accessory between Solo and With Ninja. New visits start free.
   mastJoints.holdShield=Boolean(holdShield&&view.endsWith('-arms'))
   releaseFalcon()
@@ -1153,7 +1190,11 @@ async function boot(){
   ape.leave()
   if(!keep){toggle(false);rotate(false);follow(true)}
   releaseFalcon()
+  bear.restore()
+  const refreshChapters=selected===bearIndex||idx===bearIndex
   selected=idx
+  $('bearGeneration').hidden=idx!==0&&idx!==bearIndex
+  if(refreshChapters)buildChapters()
   dockButton.hidden=idx!==0
   document.body.classList.toggle('atFalcon',isBird)
   model.visible=!isBird
@@ -1172,7 +1213,7 @@ async function boot(){
    bird.select(rig,keep)
    return
   }
-  sample(idx&&duration>14?5/duration:t)
+  sample(idx&&duration>14?5/duration:t,t)
   const box=measure(true)
   soloFits[idx]=box
   $('count').textContent=box.poly.toLocaleString('en-US')
@@ -1198,6 +1239,7 @@ async function boot(){
    toggle(false);rotate(false);follow(true)
    return selectMastodon(index)
   }
+  if(index===0||index===bearIndex)bear.resume()
   select(index,index?0:1)
   if(forward)document.querySelector('[data-bird="Forward"]').click()
   // Select changes the deck and, when leaving Pose, the available aspect.
@@ -1230,12 +1272,13 @@ async function boot(){
  window.addEventListener('hashchange',()=>{
   if(window.publicWatch)return
   if(armViews.includes(location.hash))inspectArm(location.hash)
+  else if(location.hash==='#bear')openModel(bearIndex)
   else if(location.hash==='#falcon')window.openFalcon()
   else if(location.hash==='#ninja'||location.hash==='#assembly')window.openNinja()
  })
  function showAll(t){
   toggle(false)
-  if(selected)select(0,t)
+  if(selected&&!bearSolo())select(0,t)
   else seek(t)
  }
  $('go').onclick=()=>{
@@ -1292,8 +1335,10 @@ async function boot(){
  document.addEventListener('fullscreenchange',()=>$('expand').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Fullscreen'))
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)toggle(false)})
  function refreshPose(reframe=false){
+  bear.restore()
   poseRig.updateMatrixWorld(true)
   updateBearCollars(poseRig)
+  bear.apply(poseRig,{pose:true})
   const bounds=measure(true,poseRig)
   shadow.position.y=Math.min(0,bounds.center.y-bounds.size.y*.5)-.009
   $('count').textContent=bounds.poly.toLocaleString('en-US')
@@ -1404,6 +1449,7 @@ async function boot(){
   toggle(false);rotate(false);road(-1)
   loading(true)
   try{
+   bear.resume()
    const next=await loadRig(editions[edition])
    next.visible=true
    if(!editor){
@@ -1555,6 +1601,7 @@ async function boot(){
   if(/^#watch(?:-ninja|-falcon|-thunder|-tiger|-mega-tiger|-mastodon|-mastodon-cannons)?(?:-classic|-modern|-enamel)?$/.test(location.hash))await screen(filmRoute(location.hash),false)
   else if(mastodonViews.includes(location.hash.slice(1)))window.openMastodon(location.hash.slice(1))
   else if(armViews.includes(location.hash))await inspectArm(location.hash)
+  else if(location.hash==='#bear')openModel(bearIndex)
   else if(location.hash==='#falcon')openModel(falconIndex,true)
   else if(/^#(classic-)?(neck|socket)$/.test(location.hash)){
    environment(false)
@@ -1625,7 +1672,7 @@ boot().catch(err=>{
  if(window.publicWatch)document.documentElement.classList.remove('public-loading')
  $('loading').hidden=false
  $('fetchProgress').hidden=true
- $('fetchText').textContent=/webgl/i.test(String(err))?'Enable WebGL 2 in your browser to view the 3D models.':'The models could not load. Check your connection and try again.'
+ $('fetchText').textContent=err.message==='Bear Gen 2 could not load'?err.message+'. Check your connection and try again.':/webgl/i.test(String(err))?'Enable WebGL 2 in your browser to view the 3D models.':'The models could not load. Check your connection and try again.'
  $('retry').hidden=false
  $('retry').onclick=()=>location.reload()
 })

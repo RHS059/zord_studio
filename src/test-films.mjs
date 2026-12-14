@@ -5,6 +5,7 @@ import {Box3,Raycaster,Vector3} from 'three'
 import {Clock} from './test-audio.mjs'
 import {readFileSync as read,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
+const bearTest=process.env.BEAR_TEST?await import('./test-bear-generation.mjs'):null
 const catalog=JSON.parse(read('src/scene-index.json'))
 const sizes=catalog.packs.map(p=>statSync('dist/models/'+p).size)
 const index=read('dist/index.html','utf8')
@@ -85,9 +86,15 @@ if(publicLink){
  assert(document.documentElement.classList.contains('public-loading'))
 }
 new Function(bundle.outputFiles[0].text)()
+if(bearTest)bearTest.setup(process.env.BEAR_TEST)
 const route=location.hash
 await start()
 const api=controller
+if(bearTest){
+ await bearTest.check(api,$,process.env.BEAR_TEST)
+ assert.equal(errors.length,0)
+ if(!publicLink)process.exit(0)
+}
 if(route.startsWith('#watch')){
  assert(api.state.cinematic)
  assert.equal(api.state.filmId,/^#watch-(mastodon-cannons|mastodon|tiger|thunder|mega-tiger|falcon)/.exec(route)?.[1]||'ninja')

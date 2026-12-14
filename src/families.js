@@ -128,7 +128,7 @@
    console.error(e)
   }finally{stage.opening=false}
  }
- const nativeInspections=['ape','ape-arm','blue-wolf','wolf-arm']
+ const nativeInspections=['bear','ape','ape-arm','blue-wolf','wolf-arm']
  function activate(name,fromHash=false){
   if(external(name)&&body.classList.contains('cinematic'))window.openNinja()
   const turn=++busy

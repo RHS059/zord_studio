@@ -453,6 +453,20 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 }
 
 /* END FAMILY SHELL */
+#bearGeneration{position:absolute;top:12px;right:20px;z-index:2;display:flex;align-items:center;gap:3px;background:#fffffff2;color:#202731;font-size:12px;font-weight:650;line-height:16px;padding:3px 3px 3px 10px;border:1px solid #cad0d4;border-radius:6px}
+#bearGeneration>span:first-child{margin-right:5px}
+#bearGeneration button{border-radius:4px;padding:6px 10px;min-width:44px;min-height:44px}
+#bearGeneration button:focus-visible{outline:2px solid #144a83;outline-offset:-2px}
+#bearGeneration button:hover{background:#e7ecf1}
+#bearGeneration button[aria-pressed=true]{background:#ffcd27;color:#202731}
+#bearStatus{position:absolute;top:calc(100% + 5px);right:0;white-space:nowrap;padding:6px 9px;border-radius:5px;background:#fff}
+:is(.film,.cinematic,.posing,.atFalcon,.atMastodon,.usingStudio,.public-watch) #bearGeneration{display:none}
+@media(max-width:900px){#bearGeneration{top:9px;right:12px}#bearGeneration button{padding:5px 8px}}
+/* Phones have a horizontal camera bar in this corner. Use its next row. */
+@media(max-width:600px) and (orientation:portrait){#bearGeneration{top:58px;right:8px}}
+@media(max-width:360px){#bearGeneration{padding-left:3px;right:6px}#bearGeneration>span:first-child{display:none}}
+@media(max-height:690px) and (orientation:landscape){#bearGeneration{top:5px;right:58px;padding:2px}#bearGeneration button{padding:4px 6px}#bearGeneration>span:first-child{display:none}}
+@media(max-width:490px) and (orientation:landscape){#bearGeneration{top:auto;bottom:6px;right:56px}}
 #dockFalcon{position:absolute;z-index:2;top:12px;left:20px;display:flex;align-items:center;gap:7px;padding:8px 12px;font-size:12px;font-weight:650;line-height:16px;color:#202731;background:white;border:1px solid #1119232b;border-radius:5px;box-shadow:0 1px 5px #11192312}
 #dockFalcon svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:17px;height:17px}
 #dockFalcon:hover,#dockFalcon[aria-pressed=true]{background:#ffcd27}
@@ -654,6 +668,12 @@ body:not(.cinematic):not(.film){padding-top:var(--familyHeight)}
 <button id="sound" hidden title="Mute (M)" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="m15 9 6 6m-6 0 6-6"/></svg></button>
 <main>
 <div id="stage"></div>
+<div id="bearGeneration" aria-label="Bear generation" role="group" hidden>
+ <span>Bear</span>
+ <button type="button" id="bearGen1" data-bear-gen="1" aria-pressed="true">Gen 1</button>
+ <button type="button" id="bearGen2" data-bear-gen="2" aria-pressed="false">Gen 2</button>
+ <span id="bearStatus" role="status" hidden></span>
+</div>
 <button id="dockFalcon" aria-pressed="false" title="Attach the Falcon chest medallion to the center of the Bear backplate" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m1 4 6 2 3 4 3-4 6-2-2 6-5 2-2 4-2-4-5-2z"/></svg><span>Dock Falcon</span></button>
 <nav class="panel" aria-label="Select a Zord"></nav>
 <section id="mastDeck" class="panel" role="group" aria-label="Mastodon configuration">

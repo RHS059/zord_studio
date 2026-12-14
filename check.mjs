@@ -77,6 +77,20 @@ const safeViewer=(name,code)=>{
 }
 safeViewer('host',page+'\n'+app.toString())
 const shipped=new Set(['index.html','release.json','mark.svg',grouped,...catalog.packs.map(x=>'models/'+x)])
+// Generation 2 is a lazy model bank, never an additional download control.
+// Check the unpacked, approved rig, not just a URL or a similarly named file.
+const secondBear='models/bear-gen2-236f5ac16064.bin'
+const bearBytes=inflateSync(readFileSync('dist/'+secondBear))
+assert.equal(createHash('sha256').update(bearBytes).digest('hex'),'236f5ac1606428fba1b3125e6d948295a467359dc8d91133519e2b9790594ec4')
+assert(app.includes(secondBear),'compiled viewer does not reference the Gen 2 bank')
+assert.equal(bearBytes.readUInt32LE(8),bearBytes.length)
+const gen2=JSON.parse(bearBytes.toString('utf8',20,20+bearBytes.readUInt32LE(12)))
+assert.equal(gen2.skins.length,1)
+assert.equal(gen2.skins[0].joints.length,18)
+assert.equal(gen2.nodes.filter(n=>n.mesh!==undefined&&n.skin===0).length,436)
+assert.equal(gen2.animations.length,1)
+shipped.add(secondBear)
+console.log('Verified the on-demand Gen 2 Bear, face revision 02 and its 18-joint rig.')
 for(const file of page.matchAll(/data-(?:music|rock|amen|effects)="\.\/(score-[\da-f]+\.mp3)"/g))shipped.add(file[1])
 assert(page.includes('id="dockFalcon"'))
 assert(page.includes('data-zord="mastodon"'))
