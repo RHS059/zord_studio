@@ -60,8 +60,11 @@ def prepare(ape,wolf,modern):
     # Use the original sheet painter so the new enamel retains the
     # source platings' texel density and texture-space detail.
     bpy.data.objects['Upper sash • slip seal'].data.materials[0]=kit.material('red')
+    # The palm shell and dorsal plates are authored in silver. Only the
+    # Enamel finish gets the painted blue cover, never the Modern atlas.
+    import edition
     wrist=bpy.data.objects.get('Wrist L')
-    if wrist:
+    if wrist and edition.folder=='enamel':
         for o in wrist.children:
             if o.name.startswith(('Palm chassis • open socket','Dorsal shield • mantle',
                                   'Dorsal shield • brow','Dorsal shield • bridge')):
