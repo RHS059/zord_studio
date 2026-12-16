@@ -1,0 +1,404 @@
+[
+  {
+    "id": "01",
+    "source": "originals/image(20261216-225220).webp",
+    "plate": "plates/01.jpg",
+    "width": 1200,
+    "height": 900,
+    "title": "Docked torso",
+    "view": "HIGH FRONT VIEW",
+    "observation": "Use the center of the gold panel as the chest datum. The dinosaur head still faces forward.",
+    "points": [
+      {
+        "x": 673,
+        "y": 277,
+        "label": "Neck seat",
+        "note": "The red throat meets the sloping silver collar."
+      },
+      {
+        "x": 601,
+        "y": 395,
+        "label": "Chest door",
+        "note": "The gold crest and red stripe sit on one curved shell."
+      },
+      {
+        "x": 883,
+        "y": 411,
+        "label": "Tucked claws",
+        "note": "Fingers sit high beside the door, with the forearms running down its sides."
+      },
+      {
+        "x": 721,
+        "y": 599,
+        "label": "Waist bridge",
+        "note": "A black center block divides the two silver upper legs."
+      }
+    ]
+  },
+  {
+    "id": "02",
+    "source": "originals/image(20261216-225308).webp",
+    "plate": "plates/02.jpg",
+    "width": 1005,
+    "height": 1200,
+    "title": "Tyrannosaurus",
+    "view": "FREE STANCE",
+    "observation": "Use this view to check the knee silhouette, hip rotation and tail clearance before combination.",
+    "points": [
+      {
+        "x": 483,
+        "y": 194,
+        "label": "Cheek disc",
+        "note": "This visible circle sits above the rear jaw. It does not establish the hidden neck axis."
+      },
+      {
+        "x": 452,
+        "y": 642,
+        "label": "Belt",
+        "note": "A green inset interrupts the black center. The red belt tips sweep up toward the back."
+      },
+      {
+        "x": 563,
+        "y": 807,
+        "label": "Knee housing",
+        "note": "Broad silver cheeks frame the circular axle. A red guard wraps beneath it."
+      },
+      {
+        "x": 759,
+        "y": 1006,
+        "label": "Tail",
+        "note": "The plated tail descends behind the foot and turns up at the tip."
+      }
+    ]
+  },
+  {
+    "id": "03",
+    "source": "originals/image(20261216-225324).webp",
+    "plate": "plates/03.jpg",
+    "width": 1090,
+    "height": 1200,
+    "title": "Forward arm pose",
+    "view": "PARTIAL COMBINATION",
+    "observation": "The leg units are attached and the T-Rex head remains up. Use this pose before the helmet reveal.",
+    "points": [
+      {
+        "x": 508,
+        "y": 200,
+        "label": "Dinosaur crown",
+        "note": "The silver top panel sits between the red sides of the skull."
+      },
+      {
+        "x": 802,
+        "y": 385,
+        "label": "Mastodon arms",
+        "note": "Both fists point forward while the shoulders remain outboard."
+      },
+      {
+        "x": 611,
+        "y": 530,
+        "label": "Pelvis",
+        "note": "The red side pieces form a shallow V around the black center."
+      },
+      {
+        "x": 760,
+        "y": 675,
+        "label": "Leg interface",
+        "note": "Silver thighs enter the yellow and blue units behind their red top tabs."
+      }
+    ]
+  },
+  {
+    "id": "04",
+    "source": "originals/image(20261216-225335).webp",
+    "plate": "plates/04.jpg",
+    "width": 1200,
+    "height": 859,
+    "title": "Exposed torso",
+    "view": "LOW THREE-QUARTER VIEW",
+    "observation": "The Pterodactyl chest piece is still in front of the torso. It is a separate part from the silver chest door.",
+    "points": [
+      {
+        "x": 643,
+        "y": 276,
+        "label": "Helmet depth",
+        "note": "The brow projects ahead of the black shell. A tall red and gold fin rises above the dome."
+      },
+      {
+        "x": 663,
+        "y": 384,
+        "label": "Forearm pocket",
+        "note": "The small claws sit upright between the chest and the large shoulder."
+      },
+      {
+        "x": 445,
+        "y": 399,
+        "label": "Inner door",
+        "note": "The gold block is still visible behind the approaching chest shield."
+      },
+      {
+        "x": 454,
+        "y": 742,
+        "label": "Center guard",
+        "note": "A projecting black wedge separates two red hip shells with cut-in seams."
+      }
+    ]
+  },
+  {
+    "id": "05",
+    "source": "originals/image(20261216-225345).webp",
+    "plate": "plates/05.jpg",
+    "width": 640,
+    "height": 480,
+    "title": "Assembly display",
+    "view": "SEPARATED COMPONENTS",
+    "observation": "Display stands show where pieces belong. The spacing here cannot establish the actual travel of a joint.",
+    "points": [
+      {
+        "x": 331,
+        "y": 132,
+        "label": "Torso core",
+        "note": "The red dinosaur snout angles down ahead of the torso."
+      },
+      {
+        "x": 296,
+        "y": 205,
+        "label": "Chest shield",
+        "note": "The winged red and silver chest unit is held off the front."
+      },
+      {
+        "x": 487,
+        "y": 203,
+        "label": "Mastodon head",
+        "note": "The black head and tusks are separate from the arm assembly."
+      },
+      {
+        "x": 356,
+        "y": 307,
+        "label": "Lower legs",
+        "note": "The blue Triceratops and yellow Sabertooth Tiger are still on the surface."
+      }
+    ]
+  },
+  {
+    "id": "06",
+    "source": "originals/image(20261216-225400).webp",
+    "plate": "plates/06.jpg",
+    "width": 640,
+    "height": 640,
+    "title": "Mastodon wrists",
+    "view": "BEFORE AND AFTER",
+    "observation": "The two panels isolate wrist orientation. The dinosaur neck and chest stay upright in both views.",
+    "points": [
+      {
+        "x": 489,
+        "y": 231,
+        "label": "Upper panel",
+        "note": "A silver end faces the camera on the right. The black fist lies inboard."
+      },
+      {
+        "x": 436,
+        "y": 372,
+        "label": "Shoulder datum",
+        "note": "The red and gold shoulder badge remains above the arm."
+      },
+      {
+        "x": 474,
+        "y": 530,
+        "label": "Lower panel",
+        "note": "The black knuckles now face forward. The silver housing sits behind them."
+      },
+      {
+        "x": 287,
+        "y": 544,
+        "label": "Chest reference",
+        "note": "The small silver claws stay tucked while the large arms change orientation."
+      }
+    ]
+  },
+  {
+    "id": "07",
+    "source": "originals/image(20261216-225411).webp",
+    "plate": "plates/07.jpg",
+    "width": 640,
+    "height": 480,
+    "title": "Pelvis and thighs",
+    "view": "FRONTAL LANDMARKS",
+    "observation": "Compare the left and right slopes against the buckle centerline. The photograph is slightly tilted.",
+    "points": [
+      {
+        "x": 316,
+        "y": 144,
+        "label": "Buckle",
+        "note": "A recessed green window sits inside a stepped black surround."
+      },
+      {
+        "x": 209,
+        "y": 220,
+        "label": "Hip shell",
+        "note": "The upper corner tapers inward and a diagonal crease turns down into a short vertical seam."
+      },
+      {
+        "x": 321,
+        "y": 244,
+        "label": "Center block",
+        "note": "The broad black apron drops below the two red shells."
+      },
+      {
+        "x": 433,
+        "y": 278,
+        "label": "Silver lip",
+        "note": "A narrow silver edge tracks the sloped lower rim above the thigh."
+      },
+      {
+        "x": 456,
+        "y": 344,
+        "label": "Thigh channel",
+        "note": "A deep black stripe runs lengthwise between two raised silver rails."
+      }
+    ]
+  },
+  {
+    "id": "08",
+    "source": "originals/image(20261216-225416).webp",
+    "plate": "plates/08.jpg",
+    "width": 640,
+    "height": 240,
+    "title": "Head turnover",
+    "view": "THREE POSITION STUDY",
+    "observation": "Follow the same assembly left to right. The three poses constrain the result but do not expose the internal bearing.",
+    "points": [
+      {
+        "x": 126,
+        "y": 72,
+        "label": "01  Head up",
+        "note": "The silver chest has opened down and forward. A dark cavity is visible below the red throat."
+      },
+      {
+        "x": 332,
+        "y": 62,
+        "label": "02  Helmet up",
+        "note": "The gold fin points up and the silver face looks forward above the cavity."
+      },
+      {
+        "x": 336,
+        "y": 141,
+        "label": "02  Snout down",
+        "note": "The silver crown panel now faces forward inside the torso."
+      },
+      {
+        "x": 530,
+        "y": 127,
+        "label": "03  Closed",
+        "note": "The chest wraps back over the snout. The helmet remains above the silver collar."
+      }
+    ]
+  },
+  {
+    "id": "09",
+    "source": "originals/image(20261216-225421).webp",
+    "plate": "plates/09.jpg",
+    "width": 640,
+    "height": 240,
+    "title": "Door clearance",
+    "view": "SECOND READING OF FRAME 08",
+    "observation": "This is the same three-panel photograph. Track the edges and hands independently of the head.",
+    "points": [
+      {
+        "x": 81,
+        "y": 167,
+        "label": "Lower stop",
+        "note": "The open door projects forward with its silver interior visible."
+      },
+      {
+        "x": 256,
+        "y": 113,
+        "label": "Side clearance",
+        "note": "The claw remains beside the cavity as the snout moves in."
+      },
+      {
+        "x": 377,
+        "y": 80,
+        "label": "Folded horn",
+        "note": "A red upright detail remains close to the temple. The wide horn span has not deployed."
+      },
+      {
+        "x": 582,
+        "y": 163,
+        "label": "Closing seam",
+        "note": "The arm stays outside the chest edge as the door returns."
+      }
+    ]
+  },
+  {
+    "id": "10",
+    "source": "originals/image(20261216-225607).webp",
+    "plate": "plates/10.jpg",
+    "width": 640,
+    "height": 360,
+    "title": "Chest shield",
+    "view": "APPROACH AND SEAT",
+    "observation": "The helmet is already raised in both panels. The shield moves onto the closed torso.",
+    "points": [
+      {
+        "x": 149,
+        "y": 124,
+        "label": "Outer shield",
+        "note": "A red rim surrounds the alternating reflective triangular panels."
+      },
+      {
+        "x": 248,
+        "y": 156,
+        "label": "Before seating",
+        "note": "The silver chest and red horizontal band are still exposed."
+      },
+      {
+        "x": 488,
+        "y": 144,
+        "label": "After seating",
+        "note": "The broad shield spans the shoulders below the face."
+      },
+      {
+        "x": 476,
+        "y": 270,
+        "label": "Lower alignment",
+        "note": "The narrow stem ends over the center of the waist."
+      }
+    ]
+  },
+  {
+    "id": "11",
+    "source": "originals/image(20261216-225612).webp",
+    "plate": "plates/11.jpg",
+    "width": 640,
+    "height": 360,
+    "title": "Helmet and waist",
+    "view": "SECOND READING OF FRAME 10",
+    "observation": "Use this repeat for relative scale. The chest shield obscures part of the torso, so measure the exposed side first.",
+    "points": [
+      {
+        "x": 247,
+        "y": 87,
+        "label": "Visor and chin",
+        "note": "The silver face extends below the yellow eye slit. The rear shell is black."
+      },
+      {
+        "x": 267,
+        "y": 69,
+        "label": "Crest profile",
+        "note": "A red upper sweep borders the yellow forward edge."
+      },
+      {
+        "x": 236,
+        "y": 234,
+        "label": "Belt clearance",
+        "note": "The black and green center remains below the silver abdomen."
+      },
+      {
+        "x": 579,
+        "y": 281,
+        "label": "Hip armor",
+        "note": "The red housing and thin silver lower edge remain visible after seating."
+      }
+    ]
+  }
+]
