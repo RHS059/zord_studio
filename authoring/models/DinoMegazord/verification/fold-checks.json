@@ -1,0 +1,37 @@
+{
+  "ptera": {
+    "meshes": 316,
+    "evaluated_triangles": 49324,
+    "rigid_groups": 9,
+    "sampled_positions": 301,
+    "group_pairs": 36,
+    "moving_surface_crossings": 0,
+    "mesh_self_crossings": 0,
+    "invalid_edges": 0,
+    "degenerate_faces": 0
+  },
+  "saber": {
+    "meshes": 317,
+    "evaluated_triangles": 67436,
+    "rigid_groups": 22,
+    "sampled_positions": 301,
+    "group_pairs": 231,
+    "moving_surface_crossings": 0,
+    "mesh_self_crossings": 0,
+    "invalid_edges": 0,
+    "degenerate_faces": 0,
+    "max_ground_error": 1.741945758748642e-07
+  },
+  "triceratops": {
+    "meshes": 302,
+    "evaluated_triangles": 49200,
+    "rigid_groups": 7,
+    "sampled_positions": 201,
+    "group_pairs": 21,
+    "moving_surface_crossings": 0,
+    "mesh_self_crossings": 0,
+    "invalid_edges": 0,
+    "degenerate_faces": 0,
+    "max_floor_error": 2.469245115044316e-07
+  }
+}

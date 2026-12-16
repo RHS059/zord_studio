@@ -1,0 +1,106 @@
+{
+  "fps": 24,
+  "frames": 624,
+  "units": {
+    "trex": {
+      "meshes": 129,
+      "triangles": 93940,
+      "open_edges": 0,
+      "nonmanifold_edges": 0,
+      "nonmanifold_vertices": 0,
+      "degenerate_faces": 0,
+      "winding_errors": 0
+    },
+    "mastodon": {
+      "meshes": 156,
+      "triangles": 106652,
+      "open_edges": 0,
+      "nonmanifold_edges": 0,
+      "nonmanifold_vertices": 0,
+      "degenerate_faces": 0,
+      "winding_errors": 0
+    },
+    "triceratops": {
+      "meshes": 311,
+      "triangles": 51292,
+      "open_edges": 0,
+      "nonmanifold_edges": 0,
+      "nonmanifold_vertices": 0,
+      "degenerate_faces": 0,
+      "winding_errors": 0
+    },
+    "saber": {
+      "meshes": 326,
+      "triangles": 69528,
+      "open_edges": 0,
+      "nonmanifold_edges": 0,
+      "nonmanifold_vertices": 0,
+      "degenerate_faces": 0,
+      "winding_errors": 0
+    },
+    "ptera": {
+      "meshes": 316,
+      "triangles": 49324,
+      "open_edges": 0,
+      "nonmanifold_edges": 0,
+      "nonmanifold_vertices": 0,
+      "degenerate_faces": 0,
+      "winding_errors": 0
+    },
+    "shield": {
+      "meshes": 27,
+      "triangles": 17516,
+      "open_edges": 0,
+      "nonmanifold_edges": 0,
+      "nonmanifold_vertices": 0,
+      "degenerate_faces": 0,
+      "winding_errors": 0
+    },
+    "sword": {
+      "meshes": 20,
+      "triangles": 5808,
+      "open_edges": 0,
+      "nonmanifold_edges": 0,
+      "nonmanifold_vertices": 0,
+      "degenerate_faces": 0,
+      "winding_errors": 0
+    }
+  },
+  "issues": [],
+  "curves": 386,
+  "animated_objects": 205,
+  "keys_checked": [
+    1,
+    20,
+    45,
+    82,
+    113,
+    144,
+    168,
+    190,
+    222,
+    236,
+    265,
+    289,
+    319,
+    343,
+    378,
+    394,
+    420,
+    437,
+    468,
+    485,
+    500,
+    524,
+    552,
+    570,
+    589,
+    606,
+    616,
+    624
+  ],
+  "reverse_error": 0.0,
+  "random_seek_error": 0.0,
+  "scales": [],
+  "helmet_relative_motion": 0.0
+}

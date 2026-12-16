@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dino Megazord · Zord Studio</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/woff2;base64,{{BARLOW}});font-weight:700}
+@font-face{font-family:Inter;src:url(data:font/woff2;base64,{{INTER}});font-weight:100 900}
+*{box-sizing:border-box}
+:root{font:14px Inter,Arial,sans-serif;--accent:#ffd046;--muted:#adb5c1;--line:#343944;color:#f6f8fc;background:#101217;color-scheme:dark}
+body{grid-template-columns:minmax(0,1fr);height:100dvh;margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header,nav,footer,.row,button,.time,.tools{display:flex;align-items:center}
+header,footer{min-width:0;background:#13161b;border-color:var(--line);padding:0 clamp(14px,2.2vw,36px);gap:20px}
+header{justify-content:space-between;min-height:62px;border-bottom:1px solid var(--line)}
+.brand{font:700 23px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.1px;white-space:nowrap}
+.brand span{color:var(--accent);padding-right:16px;margin-right:16px;border-right:1px solid #48505a}
+button,select{font:550 13px Inter,sans-serif;color:#c7ced9;border:0;background:transparent;cursor:pointer;height:36px;padding:0 12px;border-radius:6px;gap:8px;white-space:nowrap;justify-content:center}
+select{background:#22262e;padding:0 5px;border-radius:6px}
+button:hover,select:hover{color:white;background:#2a3038}
+button[aria-pressed=true]{background:#383f4b;color:white}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+nav{min-width:0;gap:3px;overflow:auto;scrollbar-width:none}
+nav button i{width:8px;height:8px;border-radius:2px;background:var(--swatch);flex-shrink:0}
+main{position:relative;min-height:0;isolation:isolate;background:radial-gradient(ellipse 63% 72% at 50% 48%,#343d4d 0%,#1a1f29 65%,#10141c 100%)}
+canvas{width:100%;height:100%;touch-action:none;cursor:grab;position:absolute;inset:0;z-index:-1}
+canvas:active{cursor:grabbing}
+.tools{position:absolute;right:2.2vw;top:18px;gap:5px}
+.tools button{background:#11151bc9;border:1px solid #444b5788;padding:0;width:36px}
+.tools button:hover{background:#343d4c}
+.readout{pointer-events:none;position:absolute;top:22px;left:2.2vw}
+#action{font:700 clamp(19px,2vw,32px)/1.1 Barlow,sans-serif;text-transform:uppercase}
+#part{color:var(--accent);margin-bottom:6px;font:600 10.5px Inter;letter-spacing:1.5px;text-transform:uppercase}
+.hint{position:absolute;bottom:16px;left:2.2vw;font-size:11px;color:var(--muted);pointer-events:none}
+footer{border-top:1px solid var(--line);flex-direction:column;align-items:stretch;gap:10px;padding-top:12px;padding-bottom:16px}
+.row{min-width:0;gap:10px}
+#steps{max-width:100%;gap:2px;overflow:auto;scrollbar-width:none}
+#steps button{padding:0 13px;height:32px;font-size:12px}
+#steps button[aria-pressed=true]{color:#ffdf80;background:#3b3321}
+#play{background:var(--accent);color:#17181c;width:38px;height:38px;padding:0;flex-shrink:0;border-radius:50%}
+#play svg{stroke-width:0;fill:currentColor}
+#play:hover{background:#ffe090}
+.time{font:600 12px Inter;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;gap:5px}
+#frame{color:white}
+#seek{height:28px;cursor:pointer;appearance:none;border:0;outline-offset:2px;flex:1;min-width:30px;margin:0 6px;background:linear-gradient(90deg,var(--accent) 0 var(--fill,100%),#47505f var(--fill,100%)) 50% 50% /100% 4px no-repeat}
+#seek::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:var(--accent);border-radius:50%}
+#seek::-moz-range-thumb{width:13px;height:13px;background:var(--accent);border-radius:50%;border:0}
+#state{position:absolute;inset:0;background:#10141c;display:grid;place-items:center;font:700 22px Barlow;text-transform:uppercase;letter-spacing:.5px;padding:26px}
+#state[hidden]{display:none}
+.small{padding:0;width:30px}
+@media(max-width:1020px){header{padding-block:10px;flex-wrap:wrap;gap:9px;justify-content:center}nav{width:100%;justify-content:safe center}.brand{font-size:20px}nav button{font-size:12px;height:30px;padding:0 9px}}
+@media(max-width:680px){.row{gap:6px}.hint,.small{display:none}.tools{top:12px;right:12px}.readout{left:15px;top:14px}#action{max-width:55vw}#part{font-size:9px}footer{gap:8px;padding-block:8px 12px}#steps button{padding-inline:9px}.time{font-size:11px}select{max-width:61px;height:30px}#play{height:32px;width:32px}nav button{gap:6px}.brand span{margin-right:11px;padding-right:11px}}
+@media(max-height:520px){.brand,.hint,.readout{display:none}header{min-height:40px;padding-block:3px}footer{padding-block:5px;gap:4px}.tools{top:7px}#steps button{height:25px}}
+</style>
+<header>
+<div class="brand"><span>Zord Studio</span>Dino Megazord</div>
+<nav aria-label="Inspect model" id="units"></nav>
+</header>
+<main>
+<div class="readout"><div id="part"></div><div id="action"></div></div>
+<div class="tools">
+<button id="reset" title="Fit model (R)" aria-label="Fit model"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button id="front" title="Front view" aria-label="Front view"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10L3 7m9 5v10m0-10 9-5"/><path fill="currentColor" d="M4 8l7 4v8l-7-4z"/></svg></button>
+<button id="full" title="Full screen" aria-label="Toggle full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+</div>
+<div class="hint">Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Right-drag to pan</div>
+<div id="state">Loading assembly…</div>
+</main>
+<footer>
+<div class="row" id="steps" role="group" aria-label="Assembly steps"></div>
+<div class="row">
+<button id="play" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg></button>
+<button id="prev" class="small" aria-label="Previous frame" title="Previous frame (←)"><svg viewBox="0 0 24 24"><path d="M5 5v14m14-14L8 12l11 7Z"/></svg></button>
+<button id="next" class="small" aria-label="Next frame" title="Next frame (→)"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
+<input id="seek" type="range" min="1" max="624" value="624" aria-label="Assembly frame">
+<div class="time"><span id="frame">624</span> / <span id="end">624</span></div>
+<select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+</div>
+</footer>
+<script type="application/octet-stream" id="model">{{MODEL}}</script>
+<script>{{CODE}}</script>
+</html>

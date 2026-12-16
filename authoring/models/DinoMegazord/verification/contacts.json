@@ -1,0 +1,28 @@
+{
+  "frames": [
+    1,
+    624
+  ],
+  "samples": 1247,
+  "subdivisions": 2,
+  "group_meshes": {
+    "trex": 129,
+    "mastodon": 156,
+    "triceratops": 311,
+    "saber": 326,
+    "ptera": 266,
+    "shield": 27,
+    "sword": 20,
+    "Pte_Pod.L": 25,
+    "Pte_Pod.R": 25
+  },
+  "aabb_threshold": 0.0005,
+  "narrow_phase_pairs": 36396,
+  "cross_donor_surface_pairs": {},
+  "frames_with_hits": 0,
+  "examples": [],
+  "lowest_z": -0.0002003441751003976,
+  "max_scale_change": 8.344651187819352e-07,
+  "max_knee_drift_on_integer_frames": 2.72100262892564e-06,
+  "max_knee_drift_over_samples": 0.0001910322448939887
+}
