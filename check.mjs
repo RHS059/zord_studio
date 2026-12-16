@@ -92,8 +92,12 @@ assert.equal(gen2.animations.length,1)
 shipped.add(secondBear)
 console.log('Verified the on-demand Gen 2 Bear, face revision 02 and its 18-joint rig.')
 for(const file of page.matchAll(/data-(?:music|rock|amen|effects)="\.\/(score-[\da-f]+\.mp3)"/g))shipped.add(file[1])
+// Lazy assets referenced inside the compiled viewer instead of in the host HTML.
+for(const [,asset] of app.toString().matchAll(/"(?:\.\/(?:models\/)?)?((?:bear-gen2|call-[a-z]+)-[a-f0-9]{12}\.bin|ninja-[a-z]+-[a-f0-9]{12}\.mp3)"/g)){
+ shipped.add(asset.endsWith('.bin')?'models/'+asset:asset)
+}
 assert(page.includes('id="dockFalcon"'))
-assert(page.includes('data-zord="mastodon"'))
+assert(page.includes('data-dino="mastodon"'))
 for(const id of ['mastSolo','mastJoined','mastAnimal','mastArms','mastCannons','mastCurl'])assert(page.includes('id="'+id+'"'),id)
 for(const choice of ['mastodon','mastodon-cannons'])assert(page.includes('<option value="'+choice+'"'),choice)
 const editions={Classic:{pose:'poseAsset'},Modern:{pose:'modernPose'},Enamel:{pose:'enamelPose'}}
@@ -235,12 +239,26 @@ function verifyFirebird(root,edition,label){
  if(!birdInventory.has(edition))birdInventory.set(edition,inventory)
  assert.deepEqual(inventory,birdInventory.get(edition),label+' inconsistent Firebird donor')
 }
-for(const name of ['studio','dragonzord','hands','hips','special']){
+for(const name of ['studio','dragonzord','hands','hips','special','trex']){
  const url=page.match(new RegExp('id="'+name+'Bundle" data-url="([^"]+)"'))[1]
  for(const path of url.trim().split(/\s+/))shipped.add(path.replace(/^\.\//,''))
  const source={dataset:{url}}
  const html=await runInNewContext(reader+';readStudio(source)', {source,fetch:stub.fetch,Blob,Response,Uint8Array,DecompressionStream,TextDecoder,atob})
  safeViewer(name,html)
+ if(name==='trex'){
+  assert.equal(routes.bundle(name),name)
+  assert(page.includes('data-dino="trex"'))
+  for(const item of ['Downtown avenue','Storm ceiling'])assert(html.includes(item))
+  for(const id of ['jaw','tail','knees','elbows','side','ink','reset','scene','combine','fold','foldAmount','transport','play','reverse','progress','phase','solo'])assert(html.includes('id="'+id+'"'))
+  for(const suffix of ['','-a','-b']){
+  const sourceBytes=readFileSync('src/trex'+suffix+'.glb')
+  assert(html.includes(sourceBytes.toString('base64')))
+  const gltf=JSON.parse(sourceBytes.subarray(20,20+sourceBytes.readUInt32LE(12)))
+  for(const pin of ['Master.Knee.L','Master.Knee.R','Master.Elbow.L','Master.Elbow.R','Mandible','Tail.08'])assert(gltf.nodes.some(n=>n.name===pin))
+  }
+  console.log('Verified three T-Rex packed assets, controls and master pins.')
+  continue
+ }
  for(const item of ['Switch to studio background','Downtown avenue','Storm ceiling'])
   assert.equal(html.includes(item),!['hands','hips'].includes(name),name+' backdrop '+item)
  if(name==='special'){

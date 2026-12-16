@@ -1,5 +1,7 @@
 # Tyrannosaurus Dinozord | Transformation references
 
+The [horn orientation photos](../orientation/) show the same robot head before and after the horns slide outward. The snout folds into the chest while the helmet stays in place.
+
 The 11 uploads contain nine unique photographs. Frames 09 and 11 deliberately repeat the images in 08 and 10 to trace different parts. Original WebP files are unchanged. Numbered markers refer to the center of each feature. The [coordinate table](landmarks.json) uses pixels from the top left.
 
 **Start with [08](#08-head-turnover) for the head and [07](#07-pelvis-and-thighs) for the pelvis.** The photographs show poses, not the path of a hidden axle. The silver chest door and the removable Pterodactyl shield are separate pieces.
@@ -103,7 +105,7 @@ Follow the same assembly left to right. The three poses constrain the result but
 ![THREE POSITION STUDY](plates/08.jpg)
 
 1. **01  Head up** The silver chest has opened down and forward. A dark cavity is visible below the red throat.
-2. **02  Helmet up** The gold fin points up and the silver face looks forward above the cavity.
+2. **02  Helmet revealed** The gold fin points up and the silver face looks forward above the cavity.
 3. **02  Snout down** The silver crown panel now faces forward inside the torso.
 4. **03  Closed** The chest wraps back over the snout. The helmet remains above the silver collar.
 
@@ -124,7 +126,7 @@ This is the same three-panel photograph. Track the edges and hands independently
 
 ## 10 Chest shield
 
-The helmet is already raised in both panels. The shield moves onto the closed torso.
+The helmet stays fixed to the torso in both panels. The shield moves onto the closed torso.
 
 ![APPROACH AND SEAT](plates/10.jpg)
 

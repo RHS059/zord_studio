@@ -1146,6 +1146,7 @@ async function boot(){
   bird.select(null)
   selected=0
   dockButton.hidden=true
+  if(!mast&&!cityView)environment(true)
   const rig=mastodonRig(),joined=view.startsWith('ninja-')
   const mode=view.endsWith('cannons')?'cannons':'arms'
   mast={rig,mode,joined,root:joined?model:rig.root,id:mode==='arms'?'mastodon':'mastodon-cannons'}

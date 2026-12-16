@@ -5,17 +5,19 @@ import {gzipSync} from 'node:zlib'
 import {setTimeout as delay} from 'node:timers/promises'
 const code=readFileSync('src/families.js','utf8')
 const tabs=[...readFileSync('src/template.html','utf8').matchAll(/<button data-zord="([a-z-]+)"/g)].map(x=>x[1])
-assert.deepEqual(tabs,['ninja','falcon','mastodon','thunder','tiger','dragonzord','hands','hips','special'])
+assert.deepEqual(tabs,['ninja','falcon','dino','thunder','tiger','dragonzord','hands','hips','special'])
 function create(hash='',slow='',ready=true){
  const deferred=[],calls=[]
  const events={},requests=[],location={hash:'#'+hash},classes=new Set(),frames=[]
  const history={replaceState(_,title,h){location.hash=h}}
  const buttons=tabs.map(zord=>({dataset:{zord},addEventListener(e,f){this[e]=f},setAttribute(k,v){this[k]=v}}))
  const controls={getAttribute:()=>null}
+ const dinos=['trex','mastodon'].map(dino=>({dataset:{dino},addEventListener(e,f){this[e]=f},setAttribute(k,v){this[k]=v}}))
  const ids={
+  dinoBar:{querySelectorAll:()=>dinos},
   poseMode:{disabled:false},go:{dataset:{},click(){}},
   familyBar:{querySelectorAll:()=>buttons},familyStudio:{prepend:f=>frames.push(f)},familyStatus:{},startFilm:{},
-  hipsBundle:{dataset:{url:'hips'}},specialBundle:{dataset:{url:'special'}},dragonzordBundle:{dataset:{url:'dragonzord'}},handsBundle:{dataset:{url:'hands'}},studioBundle:{dataset:{url:'studio'}},studioPlay:controls,orbit:controls
+  trexBundle:{dataset:{url:'trex'}},hipsBundle:{dataset:{url:'hips'}},specialBundle:{dataset:{url:'special'}},dragonzordBundle:{dataset:{url:'dragonzord'}},handsBundle:{dataset:{url:'hands'}},studioBundle:{dataset:{url:'studio'}},studioPlay:controls,orbit:controls
  }
  const document={
   body:{classList:{toggle:(key,on)=>on?classes.add(key):classes.delete(key),contains:key=>classes.has(key)}},
@@ -31,6 +33,7 @@ function create(hash='',slow='',ready=true){
  }
  runInNewContext(code,{requestAnimationFrame:fn=>deferred.push(fn),document,window,location,history,fetch,Blob,Response,Uint8Array,DecompressionStream,TextDecoder,atob,console,MutationObserver:class{observe(){}}})
  return {calls,finishBoot(){window.filmMeta={};deferred.splice(0).forEach(f=>f())},mastodon:()=>window.mastodonView,start:()=>{ids.startFilm.onclick();return ids.go.dataset},resume:detail=>events.returnToStudio({detail}),frames,requests,location,classes,delayed,status:ids.familyStatus,active:()=>buttons.filter(b=>b['aria-pressed']==='true').map(b=>b.dataset.zord),
+  select:n=>dinos.find(b=>b.dataset.dino===n).click(),
   click:n=>buttons.find(b=>b.dataset.zord===n).click(),jump(n){location.hash='#'+n;events.hashchange()},
   ack(frame,activeZord,route=activeZord){events.message({source:frame.contentWindow,data:{activeZord,route}})},
   async wait(i){const until=Date.now()+5000;while(Date.now()<until&&frames.length<=i)await delay(2);assert(frames[i],'stage did not mount for '+location.hash);return frames[i]}
@@ -174,7 +177,7 @@ console.log('All Special combination deep links, button navigation and stage reu
 
 for(const name of ['mastodon','mastodon-arms','mastodon-cannons','ninja-arms','ninja-cannons']){
  const sample=create(name)
- assert.deepEqual(sample.active(),['mastodon'])
+ assert.deepEqual(sample.active(),['dino'])
  const trigger=sample.start()
  assert.equal(trigger.screening,name.endsWith('cannons')?'mastodon-cannons':'mastodon')
  assert.equal(trigger.origin,name)
@@ -184,6 +187,32 @@ for(const name of ['mastodon','mastodon-arms','mastodon-cannons','ninja-arms','n
  sample.click('falcon')
  sample.jump(name)
  assert.equal(sample.mastodon(),name)
- assert.deepEqual(sample.active(),['mastodon'])
+ assert.deepEqual(sample.active(),['dino'])
 }
 console.log('Mastodon views, both Ninja combinations and film return links passed.')
+const rex=create('trex'),rexFrame=await rex.wait(0)
+assert.deepEqual(rex.requests,['trex'])
+assert.deepEqual(rex.active(),['dino'])
+rex.ack(rexFrame,'trex')
+assert(rex.status.hidden)
+rex.click('ninja')
+assert(rexFrame.hidden)
+rex.click('dino')
+assert.equal(rex.frames.length,1)
+assert(!rexFrame.hidden)
+
+for(const variant of ['trex-a','trex-b','trex-original']){
+ const c=create(variant), f=await c.wait(0)
+ c.ack(f,'trex',variant)
+ assert.deepEqual(c.active(),['dino'])
+ assert(c.status.hidden)
+ c.select('mastodon')
+ assert.equal(c.mastodon(),'mastodon')
+ assert(f.hidden)
+ c.select('trex')
+ assert(!f.hidden)
+ assert.equal(f.contentWindow.messages.at(-1).zord,variant)
+ c.ack(f,'trex','trex-b')
+ assert.equal(c.location.hash,'#trex-b')
+}
+console.log('Dino selector, shared T-Rex frame and comparison routes passed.')

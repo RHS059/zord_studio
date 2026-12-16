@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import {build} from 'esbuild'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,statSync,readdirSync,unlinkSync} from 'node:fs'
@@ -17,7 +18,12 @@ const audio=['music','rock','amen','effects'].map(key=>{
  return {key,bytes,file:'score-'+hash(bytes)+'.mp3'}
 })
 const appName='viewer-'+hash(app)+'.js'
-let html=read('src/template.html').replace('__STUDIO_FILE__',stageFiles('studio')).replace('__DRAGONZORD_FILE__',stageFiles('dragonzord')).replace('__SPECIAL_FILE__',stageFiles('special')).replace('__HANDS_FILE__',stageFiles('hands')).replace('__HIPS_FILE__',stageFiles('hips')).replace('__APP__',appName).replace('__HOSTED_CSS__',read('src/hosted.css'))
+const trexCode=await build({entryPoints:['src/trex.js'],bundle:true,write:false,format:'iife',minify:true,legalComments:'inline',loader:{'.glb':'binary'}})
+const trexBytes=gzipSync(read('src/trex.html').replace('__CODE__',()=>trexCode.outputFiles[0].text.replaceAll('</script','<\\/script')))
+const trexFile='trex-0-'+hash(trexBytes)+'.bin'
+writeFileSync('dist/'+trexFile,trexBytes)
+for(const f of readdirSync('dist'))if(/^trex-0-[0-9a-f]{16}\.bin$/.test(f)&&f!==trexFile)unlinkSync('dist/'+f)
+let html=read('src/template.html').replace('__TREX_FILE__',stageFiles('trex')).replace('__STUDIO_FILE__',stageFiles('studio')).replace('__DRAGONZORD_FILE__',stageFiles('dragonzord')).replace('__SPECIAL_FILE__',stageFiles('special')).replace('__HANDS_FILE__',stageFiles('hands')).replace('__HIPS_FILE__',stageFiles('hips')).replace('__APP__',appName).replace('__HOSTED_CSS__',read('src/hosted.css'))
 for(const {key,file} of audio)html=html.replace('__'+key.toUpperCase()+'__',file)
 for(const [k,f] of Object.entries({INTER:'@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',BARLOW:'@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'}))html=html.replace('__'+k+'__',readFileSync('node_modules/'+f).toString('base64'))
 for(const mod of ['three','@fontsource-variable/inter','@fontsource/barlow-condensed'])html+='\n<!-- '+mod+'\n'+read('node_modules/'+mod+'/LICENSE').replaceAll('--','- -')+' -->\n'

@@ -4,6 +4,7 @@
  const bar=$('familyBar'), layer=$('familyStudio'), status=$('familyStatus')
  if(window.publicWatch||location.hash.startsWith('#film'))return
  const buttons=[...bar.querySelectorAll('button[data-zord]')]
+ const dinoBar=$('dinoBar'), dinos=[...dinoBar.querySelectorAll('button[data-dino]')]
  const dragonViews=new Map([
   ['dragon','Red Dragon'],
   ['warrior','Red Dragon Warrior'],
@@ -24,18 +25,20 @@
  const otherViews=new Map([
   ...['mastodon-arms','mastodon-cannons','ninja-arms','ninja-cannons'].map(id=>[id,['mastodon']]),
   ...Array.from({length:13},(_,i)=>['special-'+(i+1),['special','Special combination '+(i+1)]]),
+  ...['trex-a','trex-b','trex-original'].map(id=>[id,['trex','Tyrannosaurus']]),
   ['mega-tiger',['tiger','Mega Tigerzord']],
   ['tiger-profile',['tiger','Tiger profile']],
   ['dragonzord-jaw',['dragonzord','Battle face']]
  ])
  const family=n=>dragonViews.has(n)?'thunder':otherViews.get(n)?.[0]||n
  function bundle(n){
-  if(['dragonzord','hands','hips','special'].includes(family(n)))return family(n)
+  if(['trex','dragonzord','hands','hips','special'].includes(family(n)))return family(n)
   return family(n)==='thunder'||family(n)==='tiger'?'studio':null
  }
  const external=n=>!!bundle(n)
- let chosen='',busy=0
+ let chosen='',busy=0,rexView='trex-a',dinoView=rexView
  const stages={
+  trex:{title:'Tyrannosaurus Dinozord viewer'},
   studio:{title:'Thunder and White Tiger model viewer'},
   dragonzord:{title:'Dragonzord model viewer'},
   special:{title:'Special combinations viewer'},
@@ -56,7 +59,13 @@
  function highlight(n){
   chosen=n
   if(!external(n))document.querySelector('header h1').textContent=n==='falcon'?'Falconzord':family(n)==='mastodon'?'Mastodon':'Ninja Megazord'
-  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.zord===family(n)))
+  const key=family(n), dino=key==='trex'||key==='mastodon'
+  if(key==='trex')rexView=n
+  if(dino)dinoView=n
+  dinoBar.hidden=!dino
+  body.classList.toggle('inDino',dino)
+  for(const b of dinos)b.setAttribute('aria-pressed',String(b.dataset.dino===key))
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.zord===(dino?'dino':key)))
  }
  function overlay(show){
   body.classList.toggle('usingStudio',show)
@@ -105,7 +114,7 @@
  })
  async function mount(){
   const key=bundle(chosen),stage=stages[key]
-  status.textContent='Loading '+(dragonViews.get(chosen)||otherViews.get(chosen)?.[1]||{tiger:'White Tigerzord',thunder:'Thunder Megazord',dragonzord:'Dragonzord',hands:'Hands',hips:'Master bipedal hip',special:'Special combinations'}[chosen])+'…'
+  status.textContent='Loading '+(dragonViews.get(chosen)||otherViews.get(chosen)?.[1]||{trex:'Tyrannosaurus',tiger:'White Tigerzord',thunder:'Thunder Megazord',dragonzord:'Dragonzord',hands:'Hands',hips:'Master bipedal hip',special:'Special combinations'}[chosen])+'…'
   status.hidden=!!stage.ready
   if(stage.frame){send();return}
   if(stage.opening)return
@@ -157,7 +166,8 @@
    if(family(name)==='mastodon'||!fromHash||!window.filmMeta)enter()
   }
  }
- for(const b of buttons)b.addEventListener('click',()=>activate(b.dataset.zord))
+ for(const b of buttons)b.addEventListener('click',()=>activate(b.dataset.zord==='dino'?dinoView:b.dataset.zord))
+ for(const b of dinos)b.addEventListener('click',()=>activate(b.dataset.dino==='trex'?rexView:b.dataset.dino))
  function openScreening(chapter,autoplay){
   const original=chosen
   activate('ninja')
@@ -197,6 +207,7 @@
  }).observe(body,{attributes:true,attributeFilter:['class']})
  window.addEventListener('hashchange',()=>{
   const n=location.hash.slice(1)
+  if(n==='dino')return activate(dinoView)
   if(/^watch(?:-|$)/.test(n)){
    const id=/^watch-(mastodon-cannons|mastodon|mega-tiger|thunder|tiger|falcon)/.exec(n)?.[1]
    openScreening(id||'ninja',false)
@@ -207,6 +218,7 @@
   if(external(chosen)||bar.contains(e.target))e.stopPropagation()
  },true)
  const hash=location.hash.slice(1)
- if(external(hash))activate(hash,true)
+ if(hash==='dino')activate(dinoView)
+ else if(external(hash))activate(hash,true)
  else highlight(family(hash)==='mastodon'?hash:hash==='falcon'?'falcon':'ninja')
 })()

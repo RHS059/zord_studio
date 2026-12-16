@@ -80,3 +80,15 @@ Copy models to a private working directory. Run Blender 4.3 or a compatible vers
 * Special/build_assets.py prepares the five Enamel donors, including the paired Dragonzord animations. The formation logic lives in views/Special.
 
 Run `python3 models.py import <working directory>/Ninja` from the repository root for native updates. The embedded app rebuild command preserves its current geometry. New geometry in the embedded views requires repacking the changed buffer views before publishing.
+
+## Tyrannosaurus Dinozord
+
+Run Blender 4.3 from an empty temporary directory with `blender -b -P /absolute/path/to/authoring/models/Tyrannosaurus/rex.py`. The script uses the master elbow source under Ninja for both the elbows and knees, then writes the model and Eevee previews to the working directory. Copy T-Rex.glb to `src/trex.glb` and run `node build.mjs` from the repository root. Check with `node src/test-families.mjs` and `node check.mjs`. Only the packed viewer ships to #trex.
+
+The Dino tab groups Mastodon and T-Rex. In the same way as the original above, run each of `A/rex.py` and `B/rex.py` in its own temporary directory and copy the resulting `T-Rex-A.glb` and `T-Rex-B.glb` to `src/trex-a.glb` and `src/trex-b.glb` before building. The comparison routes are `#trex-a`, `#trex-b` and `#trex-original`. The legacy `#trex` link opens A. The comparison uses the union of all three models' projected rest bounds for both camera presets.
+
+The left Dino menu shares the native Mastodon scene and the T-Rex viewer. T-Rex starts in the Ninja city using the shared avenue and sky generators. Studio and Profile switch to orthographic inspection. Use `node src/test-trex.mjs` to verify foot and tail clearance for all three variants after replacing geometry.
+
+All three Tyrannosaurus knees use the standalone Ninja master cartridge with a uniform host scale. Run `blender -b --python-exit-code 1 -P authoring/models/Tyrannosaurus/check_knees.py` from the project root to compare the six exported joints against the master. The check also rejects extra geometry on the center link.
+
+In Reference A the helmet stays fixed to the spine. The Tyrannosaurus skull folds down into the open chest. After the chest closes, the same two horns slide from behind the helmet around curved tracks to the temples. Run `node src/test-rex-fold.mjs` and `node src/test-rex-dock.mjs` to check the knee split, the horn path and reversible docking.
